@@ -677,6 +677,51 @@ button { cursor: pointer; border: 0; background: none; }
   .kpi-grid { grid-template-columns: 1fr; }
   .cap-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- 交互关联：可点击卡片与控件反馈 ---------- */
+.clickable { cursor: pointer; transition: transform 180ms var(--ease), box-shadow 180ms, border-color 180ms; }
+.clickable:hover { transform: translateY(-2px); box-shadow: var(--sh-float); }
+.clickable:active { transform: translateY(0); }
+.dash-nav span { cursor: pointer; transition: color 180ms; }
+.dash-nav span:hover { color: var(--ink); }
+.kpi.clickable:hover, .mini-card.clickable:hover, .stat-big.clickable:hover, .stat-mini.clickable:hover { border-color: var(--accent-line); }
+.f-pill { cursor: pointer; transition: background 180ms, color 180ms; }
+.f-pill:hover { background: #e5edf7; }
+.f-pill.active { background: var(--brand-soft); color: var(--brand-deep); }
+.cl-dots span { cursor: pointer; transition: transform 180ms; }
+.cl-dots span:hover { transform: scale(1.25); }
+.g-btn { cursor: pointer; }
+.g-check, .g-radio, .g-switch { cursor: pointer; }
+.g-page .pg { cursor: pointer; user-select: none; }
+.g-tag .x-close { cursor: pointer; opacity: .6; margin-left: 3px; }
+.g-tag .x-close:hover { opacity: 1; }
+
+/* ---------- 全局命令搜索面板（⌘K / 点击顶栏搜索） ---------- */
+.cmd-mask {
+  position: fixed; inset: 0; z-index: 60; display: none;
+  background: rgba(16, 32, 64, .32); backdrop-filter: blur(3px);
+  align-items: flex-start; justify-content: center; padding-top: 12vh;
+}
+.cmd-mask.open { display: flex; }
+.cmd-box {
+  width: min(560px, 92vw); background: #fff; border-radius: 16px;
+  border: 1px solid var(--line-2); box-shadow: 0 26px 70px rgba(16,32,64,.24);
+  overflow: hidden; animation: fadeUp 220ms var(--ease) both;
+}
+.cmd-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.cmd-input-row svg { width: 18px; height: 18px; color: var(--ink-3); flex: none; }
+.cmd-input-row input { flex: 1; border: 0; outline: none; font-size: 14px; color: var(--ink); background: none; }
+.cmd-esc { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 5px; padding: 2px 6px; }
+.cmd-list { max-height: 340px; overflow-y: auto; padding: 8px; }
+.cmd-group { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; color: var(--ink-3); padding: 8px 10px 4px; }
+.cmd-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 8px;
+  font-size: 13px; color: var(--ink); cursor: pointer;
+}
+.cmd-item:hover, .cmd-item.sel { background: var(--brand-soft); }
+.cmd-item .ci-ico { width: 26px; height: 26px; border-radius: 7px; background: #f1f5fa; display: grid; place-items: center; font-size: 12px; flex: none; }
+.cmd-item .ci-sub { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+.cmd-empty { padding: 28px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
 </style>
 </head>
 <body>
@@ -695,7 +740,7 @@ button { cursor: pointer; border: 0; background: none; }
       <button class="tab" data-view="export">导出规范</button>
     </nav>
     <div class="top-spacer"></div>
-    <div class="search-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索组件 / Token</div>
+    <button class="search-mini" id="openCmd" title="全局搜索 (⌘K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索组件 / Token <span class="mono" style="margin-left:auto;font-size:10px;opacity:.7">⌘K</span></button>
     <div class="avatars" aria-label="协作设计师"><span class="av1">汤</span><span class="av2">A</span><span class="av3">L</span><span class="av4">+</span></div>
     <button class="icon-circle" title="设置" id="topSetting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </header>
@@ -754,36 +799,36 @@ button { cursor: pointer; border: 0; background: none; }
 
       <!-- 右侧：浅色仪表盘 -->
       <section class="dash">
-        <div class="dash-nav"><b>设计概览</b><span>令牌</span><span>组件</span><span>规范</span></div>
+        <div class="dash-nav"><b>设计概览</b><span data-goto="tokens">令牌</span><span data-goto="components">组件</span><span data-goto="export">规范</span></div>
         <div class="dash-head">
           <div><div class="dash-title">设计系统概览</div><div class="dash-date" id="todayDate">2026年12月24日 · TANGRAM DS v2.4</div></div>
           <div class="dash-actions"><button class="select-pill" id="periodBtn">本季度 ▾</button><button class="btn-green" data-goto="export">导出 Tokens</button></div>
         </div>
         <div class="kpi-grid">
-          <div class="kpi">
+          <div class="kpi clickable" data-goto="tokens" title="查看色彩 Tokens">
             <div class="kpi-top">设计令牌 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span></div>
             <div class="kpi-val">42</div>
             <div class="kpi-foot"><span class="delta">+8 本周</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 14 L12 12 L24 15 L36 8 L48 10 L60 5 L72 7 L90 2" fill="none" stroke="#12b8a6" stroke-width="1.8" stroke-linecap="round"/></svg></div>
           </div>
-          <div class="kpi">
+          <div class="kpi clickable" data-goto="components" title="查看 Agent 组件库">
             <div class="kpi-top">Agent 组件 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span></div>
             <div class="kpi-val">18</div>
             <div class="kpi-foot"><span class="delta">+3 新增</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 13 L15 11 L30 12 L45 6 L60 9 L75 4 L90 3" fill="none" stroke="#2f80ed" stroke-width="1.8" stroke-linecap="round"/></svg></div>
           </div>
-          <div class="kpi">
+          <div class="kpi clickable" data-goto="contrast" title="打开对比度检测">
             <div class="kpi-top">对比达标率 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span></div>
             <div class="kpi-val">+94%</div>
             <div class="kpi-foot"><span>WCAG AA</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 15 L18 12 L36 10 L54 8 L72 5 L90 3" fill="none" stroke="#ffb020" stroke-width="1.8" stroke-linecap="round"/></svg></div>
           </div>
-          <div class="kpi">
+          <div class="kpi clickable" data-goto="tokens" title="切换品牌主题">
             <div class="kpi-top">主题模式 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 3v9l9 0"/></svg></span></div>
-            <div class="kpi-val">4 <span style="font-size:12px;color:var(--ink-3);font-weight:600">套</span></div>
-            <div class="kpi-foot"><span>蓝绿 / 青碧 / 紫粉 / 橙粉紫</span></div>
+            <div class="kpi-val"><span id="themeCount">5</span> <span style="font-size:12px;color:var(--ink-3);font-weight:600">套</span></div>
+            <div class="kpi-foot"><span id="themeNames">蓝绿 / 荧光绿 / 紫粉 / 橙粉紫</span></div>
           </div>
         </div>
 
         <div class="duo-grid">
-          <div class="card-lav">
+          <div class="card-lav clickable" data-goto="tokens" title="查看色彩系统">
             <div class="cl-top"><span>色彩系统</span><span class="cl-prog">覆盖率 77%</span></div>
             <div class="cl-num">24 <span class="cl-unit">色阶</span></div>
             <svg class="cl-chart" viewBox="0 0 260 46" preserveAspectRatio="none">
@@ -792,7 +837,7 @@ button { cursor: pointer; border: 0; background: none; }
             </svg>
             <div class="cl-bottom"><div class="cl-dots"><span></span><span></span><span></span><span></span></div><span style="cursor:pointer;font-weight:700;color:var(--lav-ink)" data-goto="tokens">查看色板 →</span></div>
           </div>
-          <div class="card-white">
+          <div class="card-white clickable" data-goto="contrast" title="打开对比度检测">
             <div class="cw-top"><span>无障碍合规</span><span class="cw-tag">● 状态良好</span></div>
             <div class="cw-num">4.8 <span style="font-size:11px;color:var(--ink-3);font-weight:600">/ 5.0</span></div>
             <div class="cw-gauge"><svg width="150" height="66" viewBox="0 0 150 66"><path d="M15 58 A60 60 0 0 1 135 58" fill="none" stroke="#eef2f8" stroke-width="9" stroke-linecap="round"/><path d="M15 58 A60 60 0 0 1 118 22" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#12b8a6"/><stop offset="1" stop-color="#6be3c8"/></linearGradient></defs></svg></div>
@@ -809,21 +854,21 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="asset-left">
             <div class="dots-bg"></div>
             <h3>你的<span class="dim">Agent 设计系统</span></h3>
-            <div class="asset-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索令牌 / 组件</div>
-            <div class="asset-filters"><span class="f-pill">◆ 全部主题</span><span class="f-pill">◉ 组件库</span></div>
+            <button class="asset-search" id="assetSearch" title="打开全局搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索令牌 / 组件</button>
+            <div class="asset-filters"><span class="f-pill active" data-filter="all">◆ 全部主题</span><span class="f-pill" data-filter="components">◉ 组件库</span></div>
             <div class="asset-circle-btns"><button class="icon-circle" title="色彩 Tokens" data-goto="tokens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><button class="icon-circle" title="组件库" data-goto="components"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button class="icon-circle" title="导出" data-goto="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
           </div>
           <div class="stat-stack">
-            <div class="stat-big">
-              <div><div class="sb-title">令牌统计</div><div class="sb-vals">
+        <div class="stat-big clickable" data-goto="tokens" title="查看色彩 Tokens">
+          <div><div class="sb-title">令牌统计</div><div class="sb-vals">
                 <div class="sb-v"><b>42</b><span>基础令牌</span></div>
                 <div class="sb-v"><b>18</b><span>Agent 组件</span> <em>+14%</em></div>
               </div></div>
               <svg width="64" height="40" viewBox="0 0 70 44"><rect x="4" y="26" width="8" height="18" rx="2" fill="#d9e2ee"/><rect x="17" y="18" width="8" height="26" rx="2" fill="#6be3c8"/><rect x="30" y="22" width="8" height="22" rx="2" fill="#d9e2ee"/><rect x="43" y="10" width="8" height="34" rx="2" fill="#12b8a6"/><rect x="56" y="15" width="8" height="29" rx="2" fill="#12b8a6"/></svg>
             </div>
             <div class="stat-duo">
-              <div class="stat-mini"><div class="sm-top"><span>组件复用率</span><span class="faint" style="font-size:13px">↗</span></div><div class="sm-v">0.82 <em style="font-style:normal;color:var(--ok);font-size:10px">+6</em></div></div>
-              <div class="stat-mini"><div class="sm-top"><span>设计一致性</span><span class="faint" style="font-size:13px">↗</span></div><div class="sm-v">8.574 <em style="font-style:normal;color:var(--ok);font-size:10px">+37</em></div></div>
+              <div class="stat-mini clickable" data-goto="components" title="查看组件库"><div class="sm-top"><span>组件复用率</span><span class="faint" style="font-size:13px">↗</span></div><div class="sm-v">0.82 <em style="font-style:normal;color:var(--ok);font-size:10px">+6</em></div></div>
+              <div class="stat-mini clickable" data-goto="contrast" title="查看对比度检测"><div class="sm-top"><span>设计一致性</span><span class="faint" style="font-size:13px">↗</span></div><div class="sm-v">8.574 <em style="font-style:normal;color:var(--ok);font-size:10px">+37</em></div></div>
             </div>
           </div>
           <div class="sunset-card">
@@ -834,16 +879,16 @@ button { cursor: pointer; border: 0; background: none; }
           </div>
         </div>
 
-        <div class="comp-strip">
-          <div class="comp-card mint">
+        <div class="comp-strip" id="compStrip">
+          <div class="comp-card mint clickable" data-comp="0" title="查看 Agent 身份卡">
             <div class="cc-hd"><div><div>Agent Card</div><div class="cc-sub">智能体身份卡 · #01</div></div><span style="font-size:16px">✦</span></div>
             <div class="cc-meta"><span>在线</span><span>运行中</span><span>思考中</span></div>
           </div>
-          <div class="comp-card white">
+          <div class="comp-card white clickable" data-comp="1" title="查看 Tool Call">
             <div class="cc-hd"><div><div>Tool Call</div><div class="cc-sub">工具调用步骤 · #02</div></div><span style="font-size:15px">⌘</span></div>
             <div class="cc-meta"><span>待执行</span><span>成功</span><span>失败</span></div>
           </div>
-          <div class="comp-card white">
+          <div class="comp-card white clickable" data-comp="2" title="查看 Thinking Trace">
             <div class="cc-hd"><div><div>Thinking Trace</div><div class="cc-sub">推理链折叠面板 · #03</div></div><svg class="comp-ring" viewBox="0 0 54 54" style="width:44px;height:44px"><circle cx="27" cy="27" r="22" fill="none" stroke="#eef2f8" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="#12b8a6" stroke-width="5" stroke-linecap="round" stroke-dasharray="118 138" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2738">86%</text></svg></div>
             <div class="cc-meta"><span>可折叠</span><span>流式</span><span>带时间戳</span></div>
           </div>
@@ -920,7 +965,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="gov-label" style="margin-top:10px">Badge 数字气泡与小红点</div>
           <div class="gov-row"><span>待办工单 <span class="g-badge">12</span></span><span style="margin-left:12px">消息提醒 <span class="g-badge" style="background:var(--gov-blue-600)">3</span></span></div>
           <div class="gov-label" style="margin-top:10px">多选 Tag（蓝 50 底 / blue-700 字 / blue-200 边）</div>
-          <div class="gov-row"><span class="g-tag blue">五华区 ✕</span><span class="g-tag blue">盘龙区 ✕</span><span class="g-tag blue">+2</span></div>
+          <div class="gov-row"><span class="g-tag blue">五华区 <span class="x-close" title="移除">✕</span></span><span class="g-tag blue">盘龙区 <span class="x-close" title="移除">✕</span></span><span class="g-tag blue">+2</span></div>
         </div></div>
         <!-- 5.6 Table (span 2) -->
         <div class="gov-card wide"><div class="gov-ch"><b>Table 表格</b><span>5.6 · 行高 48 / 斑马纹 / 选中行</span></div><div class="gov-cb" style="justify-content:flex-start">
@@ -1037,6 +1082,18 @@ button { cursor: pointer; border: 0; background: none; }
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- 全局命令搜索面板 -->
+<div class="cmd-mask" id="cmdMask" role="dialog" aria-label="全局搜索">
+  <div class="cmd-box">
+    <div class="cmd-input-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input id="cmdInput" placeholder="搜索视图、主题、组件或 Token…" autocomplete="off" />
+      <span class="cmd-esc">ESC</span>
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
 <script>
 /* ============================================================
    TANGRAM · 交互逻辑（真实可用，非占位）
@@ -1113,6 +1170,14 @@ function applyTheme(name) {
   r.setProperty('--brand-btn-2', t.btn2);
   r.setProperty('--brand-soft', t.soft);
   $$('#themePresets .preset').forEach(p => p.classList.toggle('active', p.dataset.name === name));
+  // 联动首页「主题模式」卡片与色彩圆点
+  const countEl = $('#themeCount'), namesEl = $('#themeNames');
+  if (countEl) countEl.textContent = Object.keys(themes).length;
+  if (namesEl) namesEl.textContent = Object.keys(themes).slice(0, 4).map(k => k.split('·')[0]).join(' / ');
+  $$('.cl-dots span').forEach((d, i) => {
+    const keys = Object.keys(themes);
+    if (keys[i]) d.style.background = `linear-gradient(135deg, ${themes[keys[i]].deep}, ${themes[keys[i]].lime})`;
+  });
   renderPalette(); renderCode();
 }
 $('#themePresets').innerHTML = Object.keys(themes).map(name => {
@@ -1370,6 +1435,133 @@ $$('[data-fmt]').forEach(b => b.addEventListener('click', () => {
 $('#copyCode').addEventListener('click', () => copy($('#codeOut').textContent, '设计规范代码已复制'));
 renderCode();
 renderTypePreview();
+
+/* ============================================================
+   交互关联：把首页卡片、搜索、筛选、组件条、政务控件全部串起来
+   ============================================================ */
+
+/* ---------- 1. 全局命令搜索（⌘K / 顶栏搜索 / 资产区搜索） ---------- */
+const cmdMask = $('#cmdMask'), cmdInput = $('#cmdInput'), cmdList = $('#cmdList');
+const CMD = [
+  { group:'视图', ico:'◫', label:'设计概览', sub:'Overview', run:()=>go('overview') },
+  { group:'视图', ico:'◈', label:'色彩 Tokens', sub:'色板 / 色阶', run:()=>go('tokens') },
+  { group:'视图', ico:'❖', label:'Agent 组件库', sub:'18 组件', run:()=>go('components') },
+  { group:'视图', ico:'◐', label:'对比度检测', sub:'WCAG', run:()=>go('contrast') },
+  { group:'视图', ico:'▤', label:'排版与间距', sub:'字阶 / 圆角', run:()=>go('type') },
+  { group:'视图', ico:'↗', label:'导出规范', sub:'CSS / JSON', run:()=>go('export') },
+  { group:'规范集', ico:'❖', label:'政务红蓝 B 端组件规范', sub:'v1.0', run:()=>{ go('components'); $('#specSwitch button[data-spec=gov]').click(); } },
+  { group:'规范集', ico:'✦', label:'Atelier / TANGRAM Agent 组件', sub:'Agent', run:()=>{ go('components'); $('#specSwitch button[data-spec=agent]').click(); } },
+  ...Object.keys(themes).map(name => ({ group:'主题', ico:'◉', label:'切换主题 · '+name, sub:'联动全站', run:()=>{ applyTheme(name); go('tokens'); toast('已切换主题：'+name); } }))
+];
+let cmdIdx = 0, cmdShown = [];
+function renderCmd(q = '') {
+  const k = q.trim().toLowerCase();
+  cmdShown = CMD.filter(c => !k || (c.group + c.label + c.sub).toLowerCase().includes(k));
+  cmdIdx = 0;
+  if (!cmdShown.length) { cmdList.innerHTML = '<div class="cmd-empty">没有匹配项</div>'; return; }
+  let html = '', lastGroup = '';
+  cmdShown.forEach((c, i) => {
+    if (c.group !== lastGroup) { html += `<div class="cmd-group">${c.group}</div>`; lastGroup = c.group; }
+    html += `<div class="cmd-item${i===0?' sel':''}" data-i="${i}"><span class="ci-ico">${c.ico}</span><span>${c.label}</span><span class="ci-sub">${c.sub}</span></div>`;
+  });
+  cmdList.innerHTML = html;
+  $$('.cmd-item', cmdList).forEach(el => el.addEventListener('click', () => execCmd(+el.dataset.i)));
+}
+function execCmd(i) {
+  const c = cmdShown[i]; if (!c) return;
+  closeCmd(); c.run();
+}
+function openCmd(q = '') {
+  cmdMask.classList.add('open'); cmdInput.value = q; renderCmd(q);
+  setTimeout(() => cmdInput.focus(), 20);
+}
+function closeCmd() { cmdMask.classList.remove('open'); }
+$('#openCmd').addEventListener('click', () => openCmd());
+$('#assetSearch').addEventListener('click', () => openCmd());
+cmdMask.addEventListener('click', e => { if (e.target === cmdMask) closeCmd(); });
+cmdInput.addEventListener('input', () => renderCmd(cmdInput.value));
+cmdInput.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!cmdShown.length) return;
+    cmdIdx = (cmdIdx + (e.key === 'ArrowDown' ? 1 : -1) + cmdShown.length) % cmdShown.length;
+    $$('.cmd-item', cmdList).forEach((el, i) => el.classList.toggle('sel', i === cmdIdx));
+  } else if (e.key === 'Enter') { e.preventDefault(); execCmd(cmdIdx); }
+});
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+  if (e.key === 'Escape' && cmdMask.classList.contains('open')) closeCmd();
+});
+
+/* ---------- 2. 资产区筛选胶囊：联动跳转 ---------- */
+$$('.asset-filters .f-pill').forEach(p => p.addEventListener('click', () => {
+  $$('.asset-filters .f-pill').forEach(x => x.classList.toggle('active', x === p));
+  if (p.dataset.filter === 'components') go('components');
+  else go('tokens');
+}));
+
+/* ---------- 3. 组件条三卡：跳转组件库并高亮对应组件 ---------- */
+const compTargets = ['Agent 身份卡', '工具调用 Tool Call', '推理链 Thinking Trace'];
+$$('#compStrip .comp-card').forEach(card => card.addEventListener('click', () => {
+  const idx = +card.dataset.comp;
+  go('components');
+  $('#specSwitch button[data-spec=agent]').click();
+  setTimeout(() => {
+    const panel = [...$$('.showcase-grid.agent-only .panel-hd h3')].find(h => h.textContent.includes(compTargets[idx]));
+    if (panel) {
+      const p = panel.closest('.panel');
+      p.style.transition = 'box-shadow 300ms, transform 300ms';
+      p.style.boxShadow = '0 0 0 2px var(--brand-mid), var(--sh-float)';
+      p.style.transform = 'translateY(-3px)';
+      setTimeout(() => { p.style.boxShadow = ''; p.style.transform = ''; }, 1600);
+    }
+    toast('已定位：' + compTargets[idx]);
+  }, 120);
+}));
+
+/* ---------- 4. 色彩圆点：点击切换主题 ---------- */
+$$('.cl-dots span').forEach((d, i) => d.addEventListener('click', e => {
+  e.stopPropagation();
+  const keys = Object.keys(themes);
+  if (keys[i]) { applyTheme(keys[i]); toast('已切换主题：' + keys[i]); }
+}));
+
+/* ---------- 5. 政务红蓝组件：真实交互反馈 ---------- */
+$$('.gov-scope .g-btn').forEach(b => b.addEventListener('click', () => {
+  const t = b.textContent.trim();
+  if (t.includes('取消') || t.includes('重置')) toast('已重置表单（政务次按钮规范）');
+  else if (t.includes('危险') || t.includes('撤销')) toast('危险操作需二次确认 · 整页 ≤1 个');
+  else toast('触发「' + t + '」· 政务蓝 #0062BB 规范');
+}));
+$$('.gov-scope .g-check').forEach(el => el.addEventListener('click', () => {
+  const on = el.classList.toggle('on');
+  el.classList.toggle('off', !on);
+  el.textContent = on ? '✓' : '';
+}));
+$$('.gov-scope .g-radio').forEach(el => el.addEventListener('click', () => {
+  $$('.gov-scope .g-radio').forEach(r => { r.classList.remove('on'); r.classList.add('off'); });
+  el.classList.add('on'); el.classList.remove('off');
+}));
+$$('.gov-scope .g-switch').forEach(el => el.addEventListener('click', () => {
+  const on = el.classList.toggle('on'); toast(on ? '开关已开启 · 即时生效' : '开关已关闭');
+}));
+$$('.gov-scope .g-page .pg').forEach(el => el.addEventListener('click', () => {
+  if (isNaN(+el.textContent)) return;
+  $$('.gov-scope .g-page .pg').forEach(p => p.classList.remove('cur'));
+  el.classList.add('cur'); toast('已切换至第 ' + el.textContent + ' 页');
+}));
+$$('.gov-scope .g-tag .x-close').forEach(el => el.addEventListener('click', e => {
+  e.stopPropagation(); el.closest('.g-tag').remove(); toast('已移除筛选标签');
+}));
+
+/* ---------- 6. 顶栏头像组：协作信息 ---------- */
+$$('.avatars span').forEach((a, i) => a.addEventListener('click', () => {
+  const names = ['汤汤（主设计师）', 'Agent · 令牌助手', 'L · 组件评审', '邀请协作者'];
+  toast(names[i] || '协作者');
+}));
+
+/* 初始化主题卡联动显示 */
+applyTheme(currentTheme);
 </script>
 </body>
 </html>
