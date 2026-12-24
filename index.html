@@ -10,7 +10,7 @@
 <style>
 /* ============================================================
    TANGRAM · Agent Design System Workbench
-   配色与版式严格沿用参考设计：浅蓝白外框 + 翠绿→黄绿 Agent 面板
+   配色：浅蓝白外框 + 蓝→青绿→薄荷渐变 Agent 面板
    + 淡紫粉 / 橙粉紫 / 青绿柔和渐变卡 + 大圆角白卡 + 胶囊导航。
    全站令牌化，工作台自身即设计系统的第一个消费方。
    ============================================================ */
@@ -22,10 +22,10 @@
   --ink: #1b2738; --ink-2: #7c8ba2; --ink-3: #a7b4c7;
   --line: #edf1f7; --line-2: #e3e9f2;
 
-  /* 品牌绿（Agent 面板 & 主按钮，可实时切换） */
-  --brand-deep: #009e4f; --brand-mid: #43c95a; --brand-lime: #c8ef48;
-  --brand-btn: #58d24b; --brand-btn-2: #43c463;
-  --brand-soft: rgba(67, 201, 90, .12);
+  /* 品牌蓝绿（Agent 面板 & 主按钮，可实时切换） */
+  --brand-deep: #0b74c9; --brand-mid: #12b8a6; --brand-lime: #6be3c8;
+  --brand-btn: #14b8c4; --brand-btn-2: #0f9fd0;
+  --brand-soft: rgba(20, 184, 196, .12);
 
   /* 青绿 / 薄荷 */
   --teal-a: #0fa6a0; --teal-b: #0a7d80;
@@ -39,7 +39,7 @@
   --blue-a: #2f80ed; --blue-b: #56ccf2;
 
   /* 语义 */
-  --ok: #2fbf66; --warn: #ffb020; --err: #ff5f6d;
+  --ok: #0f9f96; --warn: #ffb020; --err: #ff5f6d;
 
   /* 字族 */
   --font-display: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
@@ -111,7 +111,7 @@ button { cursor: pointer; border: 0; background: none; }
 .brand-mark {
   width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
   background: linear-gradient(135deg, var(--brand-deep), var(--brand-lime));
-  color: #fff; box-shadow: 0 4px 12px rgba(0,158,79,.28);
+  color: #fff; box-shadow: 0 4px 12px rgba(11,116,201,.28);
 }
 .brand-mark svg { width: 17px; height: 17px; }
 .tabs { display: flex; align-items: center; gap: 4px; background: #f1f4f9; padding: 4px; border-radius: var(--r-pill); flex-wrap: wrap; }
@@ -158,7 +158,7 @@ button { cursor: pointer; border: 0; background: none; }
    ============================================================ */
 .overview-grid { display: grid; grid-template-columns: 44% 56%; gap: 18px; flex: 1 1 auto; min-height: 0; }
 
-/* 左侧：翠绿→黄绿 Agent 面板 */
+/* 左侧：蓝→青绿 Agent 面板 */
 .agent-panel {
   position: relative; border-radius: var(--r-card); overflow: hidden;
   background:
@@ -181,7 +181,7 @@ button { cursor: pointer; border: 0; background: none; }
 .bubble-user {
   align-self: flex-end; max-width: 82%; background: #fff; color: var(--ink);
   padding: 11px 15px; border-radius: 14px 14px 4px 14px; font-size: 12.5px; font-weight: 500;
-  box-shadow: 0 8px 22px rgba(0,80,40,.14);
+  box-shadow: 0 8px 22px rgba(11,116,201,.14);
 }
 .bubble-agent {
   align-self: flex-start; max-width: 88%; background: rgba(255,255,255,.18); color: #fff;
@@ -195,7 +195,7 @@ button { cursor: pointer; border: 0; background: none; }
 .tilt-tags { display: flex; justify-content: center; gap: 6px; margin-bottom: -10px; position: relative; z-index: 3; }
 .tilt-tag {
   background: #fff; color: var(--ink); font-size: 9.5px; font-weight: 700; padding: 3px 9px;
-  border-radius: 6px; transform: rotate(-7deg); box-shadow: 0 3px 8px rgba(0,70,30,.15); white-space: nowrap;
+  border-radius: 6px; transform: rotate(-7deg); box-shadow: 0 3px 8px rgba(11,116,201,.15); white-space: nowrap;
 }
 .tilt-tag:nth-child(even) { transform: rotate(6deg); }
 .tilt-tag:nth-child(3n) { transform: rotate(-3deg); }
@@ -216,15 +216,15 @@ button { cursor: pointer; border: 0; background: none; }
 .quick-chip {
   background: rgba(255,255,255,.94); color: var(--ink); font-size: 12px; font-weight: 600;
   padding: 9px 15px; border-radius: var(--r-pill); text-align: left;
-  box-shadow: 0 5px 14px rgba(0,80,40,.12); transition: transform 180ms var(--ease), box-shadow 180ms;
+  box-shadow: 0 5px 14px rgba(11,116,201,.12); transition: transform 180ms var(--ease), box-shadow 180ms;
 }
-.quick-chip:hover { transform: translateX(4px); box-shadow: 0 8px 18px rgba(0,80,40,.2); }
+.quick-chip:hover { transform: translateX(4px); box-shadow: 0 8px 18px rgba(11,116,201,.2); }
 .agent-input {
   position: relative; z-index: 2; display: flex; align-items: center; gap: 9px;
   background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.36);
   border-radius: var(--r-pill); padding: 6px 7px 6px 8px; backdrop-filter: blur(10px);
 }
-.agent-plus { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-btn); display: grid; place-items: center; flex: none; box-shadow: 0 4px 12px rgba(0,90,40,.28); }
+.agent-plus { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-btn); display: grid; place-items: center; flex: none; box-shadow: 0 4px 12px rgba(15,159,208,.28); }
 .agent-plus svg { width: 17px; height: 17px; color: #fff; }
 .agent-input input { flex: 1; background: none; border: 0; outline: none; color: #fff; font-size: 12.5px; min-width: 0; }
 .agent-input input::placeholder { color: rgba(255,255,255,.82); }
@@ -265,8 +265,8 @@ button { cursor: pointer; border: 0; background: none; }
 .dash-date { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
 .dash-actions { display: flex; align-items: center; gap: 9px; }
 .select-pill { background: #fff; border: 1px solid var(--line-2); border-radius: var(--r-pill); padding: 8px 14px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.btn-green { background: linear-gradient(135deg, var(--brand-btn), var(--brand-btn-2)); color: #fff; font-weight: 700; font-size: 12px; padding: 9px 17px; border-radius: var(--r-pill); box-shadow: 0 6px 16px rgba(88,210,75,.3); transition: transform 180ms var(--ease), box-shadow 180ms; }
-.btn-green:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(88,210,75,.4); }
+.btn-green { background: linear-gradient(135deg, var(--brand-btn), var(--brand-btn-2)); color: #fff; font-weight: 700; font-size: 12px; padding: 9px 17px; border-radius: var(--r-pill); box-shadow: 0 6px 16px rgba(20,184,196,.3); transition: transform 180ms var(--ease), box-shadow 180ms; }
+.btn-green:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(20,184,196,.4); }
 .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
 .kpi {
   background: #fff; border-radius: var(--r-md); padding: 14px; border: 1px solid var(--line);
@@ -443,7 +443,7 @@ button { cursor: pointer; border: 0; background: none; }
 .acard .a-status { margin-left: auto; }
 .status-dot { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
 .status-dot i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.s-ok { color: #12924f; background: #e6f8ee; }
+.s-ok { color: #0b857e; background: #e3f7f4; }
 .s-run { color: #1c7ed6; background: #e7f2ff; }
 .s-err { color: #e03148; background: #ffeaee; }
 .s-idle { color: #8a96a8; background: #f0f3f8; }
@@ -467,9 +467,9 @@ button { cursor: pointer; border: 0; background: none; }
 .ctx-meter .cm-bar { height: 7px; border-radius: 99px; background: #edf1f7; margin-top: 9px; overflow: hidden; }
 .ctx-meter .cm-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--brand-mid),var(--brand-lime)); }
 .btn-demo { border-radius: 99px; padding: 9px 18px; font-size: 12px; font-weight: 700; }
-.btn-demo.primary { background: linear-gradient(135deg,var(--brand-btn),var(--brand-btn-2)); color:#fff; box-shadow: 0 6px 14px rgba(88,210,75,.28); }
+.btn-demo.primary { background: linear-gradient(135deg,var(--brand-btn),var(--brand-btn-2)); color:#fff; box-shadow: 0 6px 14px rgba(20,184,196,.28); }
 .btn-demo.secondary { background: #f1f5fa; color: var(--ink); }
-.btn-demo.is-hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(88,210,75,.4); }
+.btn-demo.is-hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(20,184,196,.4); }
 .btn-demo.is-focus { outline: 2px solid var(--blue-a); outline-offset: 3px; }
 .btn-demo.is-disabled { opacity: .45; cursor: not-allowed; }
 .btn-demo.is-loading { color: transparent; position: relative; }
@@ -607,7 +607,7 @@ button { cursor: pointer; border: 0; background: none; }
 .ratio-badge { font-family: var(--font-mono); font-size: 30px; font-weight: 700; }
 .wcag-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
 .wcag-pill { font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 99px; }
-.wcag-pass { background: #e6f8ee; color: #12924f; }
+.wcag-pass { background: #e3f7f4; color: #0b857e; }
 .wcag-fail { background: #ffeaee; color: #e03148; }
 .color-field { display: flex; align-items: center; gap: 9px; background: #f6f8fc; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 7px 10px; }
 .color-field input[type=color] { width: 30px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 7px; }
@@ -801,7 +801,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="kpi">
             <div class="kpi-top">设计令牌 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span></div>
             <div class="kpi-val">42</div>
-            <div class="kpi-foot"><span class="delta">+8 本周</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 14 L12 12 L24 15 L36 8 L48 10 L60 5 L72 7 L90 2" fill="none" stroke="#43c95a" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+            <div class="kpi-foot"><span class="delta">+8 本周</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 14 L12 12 L24 15 L36 8 L48 10 L60 5 L72 7 L90 2" fill="none" stroke="#12b8a6" stroke-width="1.8" stroke-linecap="round"/></svg></div>
           </div>
           <div class="kpi">
             <div class="kpi-top">Agent 组件 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span></div>
@@ -816,7 +816,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="kpi">
             <div class="kpi-top">主题模式 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 3v9l9 0"/></svg></span></div>
             <div class="kpi-val">4 <span style="font-size:12px;color:var(--ink-3);font-weight:600">套</span></div>
-            <div class="kpi-foot"><span>翠绿 / 青绿 / 紫粉 / 橙粉紫</span></div>
+            <div class="kpi-foot"><span>蓝绿 / 青碧 / 紫粉 / 橙粉紫</span></div>
           </div>
         </div>
 
@@ -833,7 +833,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="card-white">
             <div class="cw-top"><span>无障碍合规</span><span class="cw-tag">● 状态良好</span></div>
             <div class="cw-num">4.8 <span style="font-size:11px;color:var(--ink-3);font-weight:600">/ 5.0</span></div>
-            <div class="cw-gauge"><svg width="150" height="66" viewBox="0 0 150 66"><path d="M15 58 A60 60 0 0 1 135 58" fill="none" stroke="#eef2f8" stroke-width="9" stroke-linecap="round"/><path d="M15 58 A60 60 0 0 1 118 22" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#43c95a"/><stop offset="1" stop-color="#c8ef48"/></linearGradient></defs></svg></div>
+            <div class="cw-gauge"><svg width="150" height="66" viewBox="0 0 150 66"><path d="M15 58 A60 60 0 0 1 135 58" fill="none" stroke="#eef2f8" stroke-width="9" stroke-linecap="round"/><path d="M15 58 A60 60 0 0 1 118 22" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#12b8a6"/><stop offset="1" stop-color="#6be3c8"/></linearGradient></defs></svg></div>
             <div class="gauge-row">
               <div style="display:flex;align-items:center;gap:6px"><span class="g-avatar" style="background:#ff9a76">汤</span><div class="g-bar"><div style="display:flex;justify-content:space-between"><span>正文对比</span><span class="g-pct">AA</span></div><div class="g-line"><i style="width:88%"></i></div></div></div>
             </div>
@@ -847,7 +847,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="feed-card">
             <div class="feed-hd">最近设计动态 <span class="fh-badge">LIVE · 4 条</span></div>
             <div class="feed-list">
-              <div class="feed-item"><span class="feed-dot" style="background:#e6f8ee;color:#12924f">✦</span><div class="feed-txt"><b>汤汤</b> 定稿品牌主色阶 <em>Brand 50–900</em></div><span class="feed-time">2 分钟前</span></div>
+              <div class="feed-item"><span class="feed-dot" style="background:#e3f7f4;color:#0b857e">✦</span><div class="feed-txt"><b>汤汤</b> 定稿品牌主色阶 <em>Brand 50–900</em></div><span class="feed-time">2 分钟前</span></div>
               <div class="feed-item"><span class="feed-dot" style="background:#e7f2ff;color:#1c7ed6">❖</span><div class="feed-txt"><b>Agent</b> 生成 Thinking Trace 组件规范</div><span class="feed-time">18 分钟前</span></div>
               <div class="feed-item"><span class="feed-dot" style="background:#f3eaff;color:#7a5cc9">◐</span><div class="feed-txt"><b>校验通过</b> 正文对比度升级至 <em>AAA</em></div><span class="feed-time">1 小时前</span></div>
               <div class="feed-item"><span class="feed-dot" style="background:#ffeaf0;color:#e03148">◈</span><div class="feed-txt"><b>L</b> 新增橙粉紫渐变语义主题</div><span class="feed-time">昨天</span></div>
@@ -872,7 +872,7 @@ button { cursor: pointer; border: 0; background: none; }
           <div class="mini-card">
             <h4>迭代中组件</h4><div class="mc-sub">预计 7 天内</div>
             <div class="mc-big">6</div>
-            <svg class="spark" viewBox="0 0 120 30" style="margin-top:4px"><rect x="6" y="16" width="8" height="14" rx="2" fill="#d9e2ee"/><rect x="22" y="10" width="8" height="20" rx="2" fill="#d9e2ee"/><rect x="38" y="20" width="8" height="10" rx="2" fill="#d9e2ee"/><rect x="54" y="6" width="8" height="24" rx="2" fill="#43c95a"/><rect x="70" y="14" width="8" height="16" rx="2" fill="#c8ef48"/><rect x="86" y="9" width="8" height="21" rx="2" fill="#43c95a"/><rect x="102" y="18" width="8" height="12" rx="2" fill="#d9e2ee"/></svg>
+            <svg class="spark" viewBox="0 0 120 30" style="margin-top:4px"><rect x="6" y="16" width="8" height="14" rx="2" fill="#d9e2ee"/><rect x="22" y="10" width="8" height="20" rx="2" fill="#d9e2ee"/><rect x="38" y="20" width="8" height="10" rx="2" fill="#d9e2ee"/><rect x="54" y="6" width="8" height="24" rx="2" fill="#12b8a6"/><rect x="70" y="14" width="8" height="16" rx="2" fill="#6be3c8"/><rect x="86" y="9" width="8" height="21" rx="2" fill="#12b8a6"/><rect x="102" y="18" width="8" height="12" rx="2" fill="#d9e2ee"/></svg>
           </div>
           <div class="card-teal">
             <h4>语义色占比</h4>
@@ -904,7 +904,7 @@ button { cursor: pointer; border: 0; background: none; }
             <div class="sb-v"><b>42</b><span>基础令牌</span></div>
             <div class="sb-v"><b>18</b><span>Agent 组件</span> <em>+14%</em></div>
           </div></div>
-          <svg width="70" height="44" viewBox="0 0 70 44"><rect x="4" y="26" width="8" height="18" rx="2" fill="#d9e2ee"/><rect x="17" y="18" width="8" height="26" rx="2" fill="#c8ef48"/><rect x="30" y="22" width="8" height="22" rx="2" fill="#d9e2ee"/><rect x="43" y="10" width="8" height="34" rx="2" fill="#43c95a"/><rect x="56" y="15" width="8" height="29" rx="2" fill="#43c95a"/></svg>
+          <svg width="70" height="44" viewBox="0 0 70 44"><rect x="4" y="26" width="8" height="18" rx="2" fill="#d9e2ee"/><rect x="17" y="18" width="8" height="26" rx="2" fill="#6be3c8"/><rect x="30" y="22" width="8" height="22" rx="2" fill="#d9e2ee"/><rect x="43" y="10" width="8" height="34" rx="2" fill="#12b8a6"/><rect x="56" y="15" width="8" height="29" rx="2" fill="#12b8a6"/></svg>
         </div>
         <div class="stat-duo">
           <div class="stat-mini"><div class="sm-top"><span>组件复用率</span><span class="faint" style="font-size:14px">↗</span></div><div class="sm-v">0.82 <em style="font-style:normal;color:var(--ok);font-size:11px">+6</em></div></div>
@@ -929,7 +929,7 @@ button { cursor: pointer; border: 0; background: none; }
         <div class="cc-meta"><span>待执行</span><span>成功</span><span>失败</span></div>
       </div>
       <div class="comp-card white">
-        <div class="cc-hd"><div><div>Thinking Trace</div><div class="cc-sub">推理链折叠面板 · #03</div></div><svg class="comp-ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="#eef2f8" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="#43c95a" stroke-width="5" stroke-linecap="round" stroke-dasharray="118 138" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2738">86%</text></svg></div>
+        <div class="cc-hd"><div><div>Thinking Trace</div><div class="cc-sub">推理链折叠面板 · #03</div></div><svg class="comp-ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="#eef2f8" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="#12b8a6" stroke-width="5" stroke-linecap="round" stroke-dasharray="118 138" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2738">86%</text></svg></div>
         <div class="cc-meta"><span>可折叠</span><span>流式</span><span>带时间戳</span></div>
       </div>
     </div>
@@ -960,7 +960,7 @@ button { cursor: pointer; border: 0; background: none; }
 2. 检索令牌库：命中 42 个基础令牌
 3. 校验 WCAG AA：正文对比度 7.2:1 ✓
 4. 输出组件配置与 CSS 变量</pre></details></div></div></div>
-      <div class="panel"><div class="panel-hd"><h3>消息气泡 & 输入器</h3><span class="chip-note">4 种角色</span></div><div class="panel-bd"><div class="demo-stage"><div class="msg-bubble user">帮我校验这套绿色的对比度</div><div class="msg-bubble agent">已校验：翠绿 #009E4F 与白字对比度 4.6:1，符合 WCAG AA。</div><div class="prompt-composer" id="demoComposer"><input placeholder="向设计 Agent 提问…" /><button class="send" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>消息气泡 & 输入器</h3><span class="chip-note">4 种角色</span></div><div class="panel-bd"><div class="demo-stage"><div class="msg-bubble user">帮我校验这套蓝绿色的对比度</div><div class="msg-bubble agent">已校验：青碧 #0B74C9 与白字对比度 5.2:1，符合 WCAG AA。</div><div class="prompt-composer" id="demoComposer"><input placeholder="向设计 Agent 提问…" /><button class="send" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div></div>
       <div class="panel"><div class="panel-hd"><h3>按钮六态</h3><div class="state-switch" data-target="btn"><button class="on" data-s="default">默认</button><button data-s="hover">悬停</button><button data-s="focus">聚焦</button><button data-s="loading">加载</button><button data-s="disabled">禁用</button><button data-s="error">错误</button></div></div><div class="panel-bd"><div class="demo-stage"><div class="row"><button class="btn-demo primary" id="demo-btn">导出设计规范</button><button class="btn-demo secondary">取消</button></div></div></div></div>
       <div class="panel"><div class="panel-hd"><h3>上下文用量 Context Meter</h3><span class="chip-note">进度语义</span></div><div class="panel-bd"><div class="demo-stage"><div class="ctx-meter"><div class="cm-top"><span>上下文窗口</span><span class="mono">12.4k / 32k</span></div><div class="cm-bar"><i style="width:39%"></i></div><div style="font-size:10.5px;color:var(--ink-3);margin-top:7px">剩余 61% · 可继续加载组件规范</div></div></div></div></div>
     </div>
@@ -1178,12 +1178,12 @@ $('#periodBtn').addEventListener('click', () => toast('当前展示：本季度�
 
 /* ---------- 品牌主题预设（真实改写 CSS 变量，全站联动） ---------- */
 const themes = {
-  '翠绿·黄绿（默认）': { deep:'#009e4f', mid:'#43c95a', lime:'#c8ef48', btn:'#58d24b', btn2:'#43c463', soft:'rgba(67,201,90,.12)' },
-  '青绿·薄荷':       { deep:'#0a7d80', mid:'#16b3a8', lime:'#7fe3c4', btn:'#14b8a6', btn2:'#0fa6a0', soft:'rgba(20,184,166,.12)' },
+  '蓝绿·青碧（默认）': { deep:'#0b74c9', mid:'#12b8a6', lime:'#6be3c8', btn:'#14b8c4', btn2:'#0f9fd0', soft:'rgba(20,184,196,.12)' },
+  '湖蓝·薄荷':       { deep:'#0a6ebd', mid:'#16b3b8', lime:'#7fe3d4', btn:'#14b8c4', btn2:'#0f9fd0', soft:'rgba(20,184,196,.12)' },
   '紫粉·鸢尾':       { deep:'#6c4fd6', mid:'#a86be8', lime:'#f0a6dc', btn:'#9b6be8', btn2:'#c856c9', soft:'rgba(155,107,232,.12)' },
   '橙粉·品红':       { deep:'#f08a4b', mid:'#ff69a8', lime:'#ffc07a', btn:'#ff7a8a', btn2:'#e250b4', soft:'rgba(255,105,168,.12)' }
 };
-let currentTheme = '翠绿·黄绿（默认）';
+let currentTheme = '蓝绿·青碧（默认）';
 function applyTheme(name) {
   const t = themes[name]; if (!t) return;
   currentTheme = name;
@@ -1227,7 +1227,7 @@ const colorGroups = () => {
   const t = themes[currentTheme];
   return [
     ['品牌主色 · Brand', t.deep],
-    ['辅助绿 · Accent', t.mid],
+    ['青碧 · Accent', t.mid],
     ['青绿 · Teal', '#0fa6a0'],
     ['淡紫 · Lavender', '#8b6de0'],
     ['橙粉 · Sunset', '#ff69a8'],
@@ -1315,7 +1315,7 @@ $('#swapColors').addEventListener('click', () => {
   const f = $('#fgHex').value, b = $('#bgHex').value;
   $('#fgHex').value = b; $('#bgHex').value = f; updateContrast();
 });
-const cpresets = [['#1B2738','#FFFFFF'],['#009E4F','#FFFFFF'],['#FFFFFF','#009E4F'],['#3A2C63','#EFE4FF'],['#FFFFFF','#C83ED8']];
+const cpresets = [['#1B2738','#FFFFFF'],['#0B74C9','#FFFFFF'],['#FFFFFF','#0B74C9'],['#3A2C63','#EFE4FF'],['#FFFFFF','#C83ED8']];
 $('#contrastPresets').innerHTML = cpresets.map(([f,b]) => `<button class="preset" data-f="${f}" data-b="${b}"><span class="dots"><i style="background:${f}"></i><i style="background:${b}"></i></span>${f} / ${b}</button>`).join('');
 $$('#contrastPresets .preset').forEach(p => p.addEventListener('click', () => {
   $('#fgHex').value = p.dataset.f; $('#bgHex').value = p.dataset.b; updateContrast();
