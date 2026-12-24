@@ -377,11 +377,11 @@ button { cursor: pointer; border: 0; background: none; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* 色板 */
-.palette-block { margin-bottom: 9px; }
-.palette-label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+.palette-block { margin-bottom: 7px; }
+.palette-label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
 .palette-label span { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); font-weight: 500; }
 .swatches { display: grid; grid-template-columns: repeat(10, 1fr); border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line-2); }
-.sw { height: 46px; position: relative; cursor: pointer; transition: transform 180ms var(--ease); display: flex; flex-direction: column; justify-content: space-between; padding: 4px 7px; }
+.sw { height: 41px; position: relative; cursor: pointer; transition: transform 180ms var(--ease); display: flex; flex-direction: column; justify-content: space-between; padding: 3px 7px; }
 .sw:hover { transform: translateY(-3px); z-index: 2; box-shadow: 0 8px 18px rgba(0,0,0,.14); }
 .sw b { font-family: var(--font-mono); font-size: 9px; opacity: .85; }
 .sw span { font-family: var(--font-mono); font-size: 9px; opacity: .72; }
@@ -1096,6 +1096,7 @@ $('#periodBtn').addEventListener('click', () => toast('当前展示：本季度�
 /* ---------- 品牌主题预设（真实改写 CSS 变量，全站联动） ---------- */
 const themes = {
   '蓝绿·青碧（默认）': { deep:'#0b74c9', mid:'#12b8a6', lime:'#6be3c8', btn:'#14b8c4', btn2:'#0f9fd0', soft:'rgba(20,184,196,.12)' },
+  '荧光绿·黄绿':     { deep:'#009e4f', mid:'#43c95a', lime:'#c8ef48', btn:'#58d24b', btn2:'#43c463', soft:'rgba(67,201,90,.12)' },
   '湖蓝·薄荷':       { deep:'#0a6ebd', mid:'#16b3b8', lime:'#7fe3d4', btn:'#14b8c4', btn2:'#0f9fd0', soft:'rgba(20,184,196,.12)' },
   '紫粉·鸢尾':       { deep:'#6c4fd6', mid:'#a86be8', lime:'#f0a6dc', btn:'#9b6be8', btn2:'#c856c9', soft:'rgba(155,107,232,.12)' },
   '橙粉·品红':       { deep:'#f08a4b', mid:'#ff69a8', lime:'#ffc07a', btn:'#ff7a8a', btn2:'#e250b4', soft:'rgba(255,105,168,.12)' }
@@ -1144,7 +1145,8 @@ const colorGroups = () => {
   const t = themes[currentTheme];
   return [
     ['品牌主色 · Brand', t.deep],
-    ['青碧 · Accent', t.mid],
+    ['主题副色 · Accent', t.mid],
+    ['荧光绿 · Lime', '#c8ef48'],
     ['青绿 · Teal', '#0fa6a0'],
     ['淡紫 · Lavender', '#8b6de0'],
     ['橙粉 · Sunset', '#ff69a8'],
