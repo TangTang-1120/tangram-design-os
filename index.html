@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TANGRAM · 汤汤的 Agent UI 设计系统工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   TANGRAM · Agent Design System Workbench
+   配色与版式严格沿用参考设计：浅蓝白外框 + 翠绿→黄绿 Agent 面板
+   + 淡紫粉 / 橙粉紫 / 青绿柔和渐变卡 + 大圆角白卡 + 胶囊导航。
+   全站令牌化，工作台自身即设计系统的第一个消费方。
+   ============================================================ */
+:root {
+  /* 页面与表面 */
+  --page-1: #dceefb; --page-2: #eaf6ff;
+  --shell-line: rgba(118, 170, 224, .55);
+  --canvas: #f6f8fc; --card: #ffffff;
+  --ink: #1b2738; --ink-2: #7c8ba2; --ink-3: #a7b4c7;
+  --line: #edf1f7; --line-2: #e3e9f2;
+
+  /* 品牌绿（Agent 面板 & 主按钮，可实时切换） */
+  --brand-deep: #009e4f; --brand-mid: #43c95a; --brand-lime: #c8ef48;
+  --brand-btn: #58d24b; --brand-btn-2: #43c463;
+  --brand-soft: rgba(67, 201, 90, .12);
+
+  /* 青绿 / 薄荷 */
+  --teal-a: #0fa6a0; --teal-b: #0a7d80;
+  --mint-a: #5ce1a5; --mint-b: #2fb8c6;
+
+  /* 淡紫粉 */
+  --lav-a: #efe4ff; --lav-b: #ffdff1; --lav-ink: #7a5cc9;
+  /* 橙粉紫 */
+  --sun-a: #ffb56b; --sun-b: #ff69a8; --sun-c: #c83ed8;
+  /* 强调蓝 */
+  --blue-a: #2f80ed; --blue-b: #56ccf2;
+
+  /* 语义 */
+  --ok: #2fbf66; --warn: #ffb020; --err: #ff5f6d;
+
+  /* 字族 */
+  --font-display: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --font-body: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* 可实时调节的设计令牌 */
+  --type-base: 14px; --type-scale: 1.25;
+  --r-card: 22px; --r-md: 16px; --r-sm: 11px; --r-pill: 999px;
+  --sh-soft: 0 10px 30px rgba(72, 124, 184, .09);
+  --sh-float: 0 22px 60px rgba(72, 124, 184, .16);
+  --sh-strength: 1;
+
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --dur: 300ms;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-body);
+  font-size: var(--type-base);
+  color: var(--ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background: linear-gradient(160deg, var(--page-1) 0%, var(--page-2) 55%, #f2faff 100%);
+  background-attachment: fixed;
+}
+h1,h2,h3,h4,p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--blue-a); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #cfdbe9; border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 1920×1080 固定画布，等比缩放适配任意窗口 ---------- */
+.workspace {
+  width: 1920px; height: 1080px; flex: 0 0 auto;
+  transform: scale(var(--fit, 1)); transform-origin: center center;
+  background: rgba(255,255,255,.52);
+  border: 1.5px solid var(--shell-line);
+  border-radius: 30px;
+  padding: 14px;
+  box-shadow: 0 26px 70px rgba(78, 136, 198, .18), inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter: blur(6px);
+}
+.window {
+  height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--canvas);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  flex: 0 0 66px; height: 66px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 26px; background: rgba(255,255,255,.82);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; letter-spacing: -.02em; padding-right: 6px; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--brand-deep), var(--brand-lime));
+  color: #fff; box-shadow: 0 4px 12px rgba(0,158,79,.28);
+}
+.brand-mark svg { width: 17px; height: 17px; }
+.tabs { display: flex; align-items: center; gap: 4px; background: #f1f4f9; padding: 4px; border-radius: var(--r-pill); flex-wrap: wrap; }
+.tab {
+  padding: 7px 15px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600;
+  color: var(--ink-2); transition: all var(--dur) var(--ease); white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab.active { background: linear-gradient(135deg, var(--blue-a), var(--blue-b)); color: #fff; box-shadow: 0 5px 14px rgba(47,128,237,.3); }
+.top-spacer { flex: 1; }
+.search-mini {
+  display: flex; align-items: center; gap: 7px; background: #f1f4f9; border-radius: var(--r-pill);
+  padding: 8px 13px; color: var(--ink-3); font-size: 12px; min-width: 150px;
+}
+.search-mini svg { width: 14px; height: 14px; flex: none; }
+.avatars { display: flex; align-items: center; }
+.avatars span {
+  width: 28px; height: 28px; border-radius: 50%; margin-left: -7px; border: 2px solid #fff;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff;
+}
+.avatars span:first-child { margin-left: 0; }
+.av1 { background: linear-gradient(135deg,#ff9a76,#ff5f8f); }
+.av2 { background: linear-gradient(135deg,#5ec8ff,#3b82f6); }
+.av3 { background: linear-gradient(135deg,#a78bfa,#7c3aed); }
+.av4 { background: linear-gradient(135deg,#34d399,#059669); }
+.icon-circle {
+  width: 34px; height: 34px; border-radius: 50%; background: #f1f4f9; display: grid; place-items: center;
+  color: var(--ink-2); transition: all 180ms;
+}
+.icon-circle:hover { background: #e6ecf5; color: var(--ink); }
+.icon-circle svg { width: 16px; height: 16px; }
+
+/* ---------- 视图容器：占满一屏剩余高度，无滚动 ---------- */
+.view {
+  display: none; flex: 1 1 auto; min-height: 0;
+  padding: 24px 28px; overflow: hidden;
+}
+.view.active { display: flex; flex-direction: column; animation: fadeUp var(--dur) var(--ease) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .view.active { animation: none; } * { transition-duration: .01ms !important; } }
+
+/* ============================================================
+   视图一 · 设计概览（双栏还原上图）
+   ============================================================ */
+.overview-grid { display: grid; grid-template-columns: 44% 56%; gap: 18px; flex: 1 1 auto; min-height: 0; }
+
+/* 左侧：翠绿→黄绿 Agent 面板 */
+.agent-panel {
+  position: relative; border-radius: var(--r-card); overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 4% 2%, var(--brand-deep) 0%, transparent 58%),
+    radial-gradient(115% 95% at 96% 96%, var(--brand-lime) 0%, transparent 62%),
+    linear-gradient(152deg, var(--brand-deep) 0%, var(--brand-mid) 48%, var(--brand-lime) 100%);
+  color: #fff; padding: 28px 30px; min-height: 0;
+  display: flex; flex-direction: column;
+  box-shadow: var(--sh-soft);
+}
+.agent-waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 190px; opacity: .42; pointer-events: none; }
+.agent-top { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+.brand-badge { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; }
+.brand-badge .b-dot { width: 20px; height: 20px; display: grid; place-items: center; }
+.brand-badge .b-dot svg { width: 18px; height: 18px; }
+.back-circle { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; color: #fff; }
+.back-circle svg { width: 16px; height: 16px; }
+.agent-hello { position: relative; z-index: 2; margin-top: 26px; font-size: 27px; font-weight: 700; line-height: 1.32; letter-spacing: -.02em; }
+.agent-chat { position: relative; z-index: 2; margin-top: 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.bubble-user {
+  align-self: flex-end; max-width: 82%; background: #fff; color: var(--ink);
+  padding: 11px 15px; border-radius: 14px 14px 4px 14px; font-size: 12.5px; font-weight: 500;
+  box-shadow: 0 8px 22px rgba(0,80,40,.14);
+}
+.bubble-agent {
+  align-self: flex-start; max-width: 88%; background: rgba(255,255,255,.18); color: #fff;
+  border: 1px solid rgba(255,255,255,.28); padding: 11px 14px; border-radius: 14px 14px 14px 4px;
+  font-size: 12px; line-height: 1.55; backdrop-filter: blur(6px);
+}
+.bubble-agent b { font-weight: 700; }
+.bubble-agent .mini-link { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+/* 磨砂玻璃「每日统计 → 设计系统卡」 */
+.glass-wrap { position: relative; z-index: 2; margin: 14px 0; }
+.tilt-tags { display: flex; justify-content: center; gap: 6px; margin-bottom: -10px; position: relative; z-index: 3; }
+.tilt-tag {
+  background: #fff; color: var(--ink); font-size: 9.5px; font-weight: 700; padding: 3px 9px;
+  border-radius: 6px; transform: rotate(-7deg); box-shadow: 0 3px 8px rgba(0,70,30,.15); white-space: nowrap;
+}
+.tilt-tag:nth-child(even) { transform: rotate(6deg); }
+.tilt-tag:nth-child(3n) { transform: rotate(-3deg); }
+.glass-card {
+  display: flex; align-items: center; gap: 13px; padding: 16px 18px;
+  border-radius: 18px; background: rgba(255,255,255,.24);
+  border: 1px solid rgba(255,255,255,.42); backdrop-filter: blur(16px);
+  cursor: pointer; transition: transform 220ms var(--ease), background 220ms;
+}
+.glass-card:hover { transform: translateY(-2px); background: rgba(255,255,255,.32); }
+.glass-star { width: 36px; height: 36px; border-radius: 11px; background: rgba(255,255,255,.32); display: grid; place-items: center; flex: none; }
+.glass-star svg { width: 18px; height: 18px; }
+.glass-title { font-size: 15px; font-weight: 700; }
+.glass-sub { font-size: 11px; opacity: .9; margin-top: 2px; }
+.glass-arrow { margin-left: auto; opacity: .9; }
+/* 快捷提问胶囊 */
+.quick-row { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
+.quick-chip {
+  background: rgba(255,255,255,.94); color: var(--ink); font-size: 12px; font-weight: 600;
+  padding: 9px 15px; border-radius: var(--r-pill); text-align: left;
+  box-shadow: 0 5px 14px rgba(0,80,40,.12); transition: transform 180ms var(--ease), box-shadow 180ms;
+}
+.quick-chip:hover { transform: translateX(4px); box-shadow: 0 8px 18px rgba(0,80,40,.2); }
+.agent-input {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: 9px;
+  background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.36);
+  border-radius: var(--r-pill); padding: 6px 7px 6px 8px; backdrop-filter: blur(10px);
+}
+.agent-plus { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-btn); display: grid; place-items: center; flex: none; box-shadow: 0 4px 12px rgba(0,90,40,.28); }
+.agent-plus svg { width: 17px; height: 17px; color: #fff; }
+.agent-input input { flex: 1; background: none; border: 0; outline: none; color: #fff; font-size: 12.5px; min-width: 0; }
+.agent-input input::placeholder { color: rgba(255,255,255,.82); }
+.agent-send { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.9); }
+.agent-send:hover { background: rgba(255,255,255,.2); }
+.agent-send svg { width: 17px; height: 17px; }
+/* 左栏新增：Agent 能力矩阵磨砂卡 */
+.cap-card {
+  position: relative; z-index: 2; margin-top: 14px;
+  border-radius: 16px; padding: 15px 16px;
+  background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.36);
+  backdrop-filter: blur(14px);
+}
+.cap-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 11px; }
+.cap-hd span { font-size: 10px; opacity: .85; font-weight: 600; }
+.cap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.cap-item {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+  background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.28);
+  border-radius: 11px; cursor: pointer; transition: background 180ms, transform 180ms var(--ease);
+}
+.cap-item:hover { background: rgba(255,255,255,.36); transform: translateY(-2px); }
+.cap-ico { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,.34); display: grid; place-items: center; flex: none; font-size: 13px; }
+.cap-t { font-size: 11px; font-weight: 700; line-height: 1.25; }
+.cap-s { font-size: 9.5px; opacity: .82; }
+
+/* 右侧：浅色仪表盘 */
+.dash { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.dash > .kpi-grid, .dash > .tri-grid { flex: 0 0 auto; }
+.dash > .duo-grid { flex: 1.05 1 0; min-height: 0; }
+.dash > .duo-grid > * { min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.dash > .feed-grid { flex: 1 1 0; min-height: 0; }
+.dash-nav { display: flex; align-items: center; gap: 20px; font-size: 12.5px; color: var(--ink-3); padding: 2px 2px 0; }
+.dash-nav b { color: var(--ink); font-weight: 700; position: relative; }
+.dash-nav b::after { content:""; position:absolute; left:0; right:0; bottom:-7px; height:2px; border-radius:2px; background: var(--brand-btn); }
+.dash-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dash-title { font-size: 24px; font-weight: 800; letter-spacing: -.025em; }
+.dash-date { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.dash-actions { display: flex; align-items: center; gap: 9px; }
+.select-pill { background: #fff; border: 1px solid var(--line-2); border-radius: var(--r-pill); padding: 8px 14px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.btn-green { background: linear-gradient(135deg, var(--brand-btn), var(--brand-btn-2)); color: #fff; font-weight: 700; font-size: 12px; padding: 9px 17px; border-radius: var(--r-pill); box-shadow: 0 6px 16px rgba(88,210,75,.3); transition: transform 180ms var(--ease), box-shadow 180ms; }
+.btn-green:hover { transform: translateY(-2px); box-shadow: 0 9px 20px rgba(88,210,75,.4); }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; }
+.kpi {
+  background: #fff; border-radius: var(--r-md); padding: 14px; border: 1px solid var(--line);
+  box-shadow: var(--sh-soft);
+}
+.kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-2); font-weight: 600; }
+.kpi-ico { width: 24px; height: 24px; border-radius: 7px; background: #f2f6fb; display: grid; place-items: center; color: var(--ink-2); }
+.kpi-ico svg { width: 13px; height: 13px; }
+.kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -.03em; margin-top: 8px; line-height: 1.1; }
+.kpi-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; font-size: 10.5px; color: var(--ink-3); }
+.delta { color: var(--ok); font-weight: 700; }
+.spark { height: 18px; width: 100%; display: block; }
+.duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.card-lav {
+  border-radius: var(--r-md); padding: 16px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, var(--lav-a), var(--lav-b)); color: #3a2c63;
+  box-shadow: var(--sh-soft);
+}
+.card-lav .cl-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+.cl-prog { font-size: 10.5px; color: var(--lav-ink); font-weight: 700; }
+.cl-num { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin-top: 4px; }
+.cl-unit { font-size: 11px; font-weight: 600; opacity: .7; margin-left: 3px; }
+.cl-chart { width: 100%; height: 46px; margin: 8px 0 6px; display: block; }
+.cl-bottom { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; }
+.cl-dots { display: flex; gap: 3px; }
+.cl-dots span { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; background: linear-gradient(135deg,#ffb0c8,#a78bfa); }
+.card-white {
+  background: #fff; border-radius: var(--r-md); padding: 16px; border: 1px solid var(--line);
+  box-shadow: var(--sh-soft);
+}
+.cw-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+.cw-tag { font-size: 10px; color: var(--warn); font-weight: 700; }
+.cw-num { font-size: 30px; font-weight: 800; letter-spacing: -.03em; margin-top: 2px; }
+.cw-gauge { display: flex; justify-content: center; margin: 2px 0 6px; }
+.gauge-row { display: flex; align-items: center; gap: 10px; font-size: 11px; }
+.g-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color:#fff; font-weight:700; flex:none; }
+.g-bar { flex: 1; }
+.g-bar .g-line { height: 5px; border-radius: 99px; background: #eef2f8; overflow: hidden; margin-top: 3px; }
+.g-bar .g-line i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--brand-mid),var(--brand-lime)); }
+.g-pct { font-size: 10.5px; font-weight: 700; color: var(--ok); }
+.tri-grid { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 11px; }
+.mini-card { background: #fff; border-radius: var(--r-md); padding: 14px; border: 1px solid var(--line); box-shadow: var(--sh-soft); }
+.mini-card h4 { font-size: 12.5px; font-weight: 700; }
+.mc-sub { font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+.mc-big { font-size: 26px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+.mc-foot { font-size: 10.5px; color: var(--ink-3); margin-top: 4px; }
+.card-teal {
+  border-radius: var(--r-md); padding: 14px; color: #fff;
+  background: linear-gradient(135deg, var(--teal-a), var(--teal-b)); box-shadow: var(--sh-soft);
+}
+.card-teal h4 { font-size: 12.5px; font-weight: 700; }
+.teal-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.28); margin: 18px 0 8px; overflow: hidden; }
+.teal-bar i { display: block; height: 100%; width: 70%; border-radius: 99px; background: linear-gradient(90deg, var(--brand-lime), var(--brand-mid)); }
+.teal-foot { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .92; }
+
+/* 右栏新增：最近动态 + 组件状态分布 */
+.feed-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 11px; flex: 1 1 auto; min-height: 0; }
+.feed-card { background: #fff; border-radius: var(--r-md); padding: 15px 16px; border: 1px solid var(--line); box-shadow: var(--sh-soft); display: flex; flex-direction: column; min-height: 0; }
+.feed-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; flex: 0 0 auto; }
+.feed-hd .fh-badge { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-3); font-weight: 500; }
+.feed-list { display: flex; flex-direction: column; gap: 9px; flex: 1; justify-content: space-between; }
+.feed-item { display: flex; align-items: center; gap: 9px; font-size: 11px; }
+.feed-dot { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; flex: none; }
+.feed-txt { flex: 1; min-width: 0; }
+.feed-txt b { font-weight: 700; color: var(--ink); }
+.feed-txt em { font-style: normal; color: var(--ink-3); }
+.feed-time { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-3); white-space: nowrap; }
+.dist-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 10.5px; }
+.dist-name { width: 56px; color: var(--ink-2); font-weight: 600; flex: none; }
+.dist-track { flex: 1; height: 7px; border-radius: 99px; background: #eef2f8; overflow: hidden; }
+.dist-track i { display: block; height: 100%; border-radius: 99px; }
+.dist-num { font-family: var(--font-mono); font-size: 10px; color: var(--ink-2); font-weight: 600; width: 30px; text-align: right; }
+.dist-legend { display: flex; gap: 12px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 10px; color: var(--ink-3); }
+.dist-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dist-legend i { width: 7px; height: 7px; border-radius: 50%; }
+
+/* ============================================================
+   视图一下半部分 · 设计资产工作台（还原下图布局与配色）
+   ============================================================ */
+.assets-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 16px; flex-wrap: wrap; gap: 10px; flex: 0 0 auto; }
+.assets-title { font-size: 24px; font-weight: 800; letter-spacing: -.025em; }
+.assets-title .dim { color: var(--ink-3); font-weight: 600; display: block; font-size: 12px; letter-spacing: 0; }
+.assets-grid { display: grid; grid-template-columns: 30% 1fr 30%; gap: 16px; flex: 1 1 auto; min-height: 0; }
+.assets-grid > * { min-height: 0; }
+.asset-left { background: #fff; border-radius: var(--r-card); padding: 18px; border: 1px solid var(--line); box-shadow: var(--sh-soft); min-height: 260px; position: relative; overflow: hidden; }
+.dots-bg { position:absolute; inset:0; opacity:.5; background-image: radial-gradient(#dce6f2 1.3px, transparent 1.3px); background-size: 18px 18px; pointer-events:none; }
+.asset-left h3 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; position: relative; }
+.asset-left h3 .dim { color: var(--ink-3); display: block; font-size: 12px; font-weight: 600; }
+.asset-search { display: flex; align-items: center; gap: 7px; background: #f3f6fa; border-radius: var(--r-pill); padding: 9px 13px; margin-top: 16px; font-size: 11.5px; color: var(--ink-3); position: relative; }
+.asset-search svg { width: 14px; height: 14px; }
+.asset-filters { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; position: relative; }
+.f-pill { background: #f3f6fa; border-radius: var(--r-pill); padding: 6px 11px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.asset-circle-btns { display: flex; gap: 8px; margin-top: 34px; position: relative; }
+.asset-circle-btns .icon-circle { background: #f3f6fa; }
+.stat-stack { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
+.stat-big { background: #fff; border-radius: var(--r-md); padding: 16px 18px; border: 1px solid var(--line); box-shadow: var(--sh-soft); display: flex; align-items: center; justify-content: space-between; }
+.stat-big .sb-title { font-size: 12px; font-weight: 700; }
+.stat-big .sb-vals { display: flex; gap: 26px; margin-top: 8px; }
+.sb-v b { font-size: 28px; font-weight: 800; letter-spacing: -.03em; display: block; line-height: 1.1; }
+.sb-v span { font-size: 10.5px; color: var(--ink-3); }
+.sb-v em { font-style: normal; color: var(--brand-mid); font-weight: 700; font-size: 10px; }
+.stat-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.stat-mini { background: #fff; border-radius: var(--r-md); padding: 16px; border: 1px solid var(--line); box-shadow: var(--sh-soft); }
+.stat-mini .sm-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+.stat-mini .sm-v { font-size: 27px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+/* 橙粉紫「设计 Agent 助手」渐变卡 */
+.sunset-card {
+  border-radius: var(--r-card); padding: 20px; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(168deg, var(--sun-a) 0%, var(--sun-b) 52%, var(--sun-c) 100%);
+  box-shadow: 0 16px 36px rgba(226, 92, 168, .26);
+  display: flex; flex-direction: column;
+}
+.sunset-card .sc-tag { font-size: 11px; opacity: .92; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+.sunset-card .sc-title { font-size: 17px; font-weight: 700; line-height: 1.4; margin-top: 16px; }
+.sunset-card .sc-wave { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 70px; }
+.sunset-card .sc-mic { width: 42px; height: 42px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: linear-gradient(135deg,#ff8a4c,#ff5a7a); box-shadow: 0 8px 20px rgba(180,40,110,.4); cursor: pointer; }
+.sunset-card .sc-mic svg { width: 19px; height: 19px; }
+/* 组件库卡片排 */
+.comp-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; flex: 0 0 auto; }
+.comp-card { border-radius: var(--r-md); padding: 16px; position: relative; overflow: hidden; min-height: 150px; box-shadow: var(--sh-soft); }
+.comp-card.mint { color: #fff; background: linear-gradient(125deg, var(--mint-a), var(--mint-b)); }
+.comp-card.white { background: #fff; border: 1px solid var(--line); }
+.comp-card .cc-hd { display: flex; justify-content: space-between; align-items: flex-start; font-size: 13px; font-weight: 700; }
+.comp-card .cc-sub { font-size: 10.5px; opacity: .82; margin-top: 2px; }
+.comp-card .cc-meta { display: flex; gap: 12px; margin-top: 18px; font-size: 10.5px; flex-wrap: wrap; }
+.comp-card .cc-meta span { background: rgba(255,255,255,.2); padding: 3px 9px; border-radius: 99px; font-weight: 600; }
+.comp-card.white .cc-meta span { background: #f3f6fa; }
+.comp-ring { width: 54px; height: 54px; flex: none; }
+
+/* ============================================================
+   通用页面头 & 工具卡（其他视图）
+   ============================================================ */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.page-eyebrow { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; color: var(--brand-deep); font-weight: 600; text-transform: uppercase; }
+.page-title { font-size: 27px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-top: 3px; }
+.page-desc { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh-soft); }
+.panel-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.panel-hd h3 { font-size: 14px; font-weight: 700; }
+.panel-bd { padding: 18px; }
+.chip-note { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+.btn-soft { background: #f1f5fa; color: var(--ink); font-size: 11.5px; font-weight: 600; padding: 7px 13px; border-radius: var(--r-pill); transition: background 180ms; }
+.btn-soft:hover { background: #e5edf7; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* 色板 */
+.palette-block { margin-bottom: 9px; }
+.palette-label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+.palette-label span { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); font-weight: 500; }
+.swatches { display: grid; grid-template-columns: repeat(10, 1fr); border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line-2); }
+.sw { height: 46px; position: relative; cursor: pointer; transition: transform 180ms var(--ease); display: flex; flex-direction: column; justify-content: space-between; padding: 4px 7px; }
+.sw:hover { transform: translateY(-3px); z-index: 2; box-shadow: 0 8px 18px rgba(0,0,0,.14); }
+.sw b { font-family: var(--font-mono); font-size: 9px; opacity: .85; }
+.sw span { font-family: var(--font-mono); font-size: 9px; opacity: .72; }
+.theme-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line-2); border-radius: var(--r-pill); padding: 6px 13px 6px 7px; font-size: 11.5px; font-weight: 600; transition: all 180ms; }
+.preset:hover, .preset.active { border-color: var(--blue-a); background: #f0f6ff; }
+.preset .dots { display: flex; }
+.preset .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; margin-left: -4px; }
+.preset .dots i:first-child { margin-left: 0; }
+
+/* 组件库 showcase */
+.showcase-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.demo-stage { background: linear-gradient(180deg,#fafbfd,#f2f6fb); border-radius: var(--r-sm); padding: 18px; min-height: 156px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.state-switch { display: flex; gap: 4px; background: #f1f4f9; padding: 3px; border-radius: var(--r-pill); }
+.state-switch button { font-size: 10.5px; font-weight: 600; padding: 5px 10px; border-radius: var(--r-pill); color: var(--ink-2); }
+.state-switch button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+/* Agent 组件样例 */
+.acard { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line-2); border-radius: 14px; padding: 13px 15px; box-shadow: var(--sh-soft); }
+.acard .a-av { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg,var(--brand-deep),var(--brand-lime)); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; flex: none; }
+.acard .a-name { font-size: 13px; font-weight: 700; }
+.acard .a-desc { font-size: 11px; color: var(--ink-2); }
+.acard .a-status { margin-left: auto; }
+.status-dot { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+.status-dot i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.s-ok { color: #12924f; background: #e6f8ee; }
+.s-run { color: #1c7ed6; background: #e7f2ff; }
+.s-err { color: #e03148; background: #ffeaee; }
+.s-idle { color: #8a96a8; background: #f0f3f8; }
+.toolcall { background: #fff; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; font-size: 12px; }
+.toolcall .tc-hd { display: flex; align-items: center; gap: 8px; padding: 10px 13px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.toolcall .tc-hd .tc-ico { width: 22px; height: 22px; border-radius: 6px; background: #eef3fb; display: grid; place-items: center; }
+.toolcall .tc-body { padding: 0 13px 11px 43px; font-size: 11px; color: var(--ink-2); font-family: var(--font-mono); }
+.thinking { background: #fff; border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; font-size: 11.5px; color: var(--ink-2); }
+.thinking summary { cursor: pointer; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 7px; }
+.thinking pre { margin: 10px 0 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.7; color: var(--ink-2); background: #f6f8fc; padding: 10px; border-radius: 8px; }
+.msg-bubble { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 12px; }
+.msg-bubble.user { align-self: flex-end; background: linear-gradient(135deg,var(--blue-a),var(--blue-b)); color:#fff; border-bottom-right-radius:4px; }
+.msg-bubble.agent { align-self: flex-start; background: #fff; border: 1px solid var(--line-2); border-bottom-left-radius:4px; }
+.prompt-composer { background: #fff; border: 1.5px solid var(--line-2); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; transition: border-color 180ms, box-shadow 180ms; }
+.prompt-composer.focus { border-color: var(--brand-mid); box-shadow: 0 0 0 4px var(--brand-soft); }
+.prompt-composer input { flex: 1; border: 0; outline: none; font-size: 12px; min-width: 0; }
+.prompt-composer .send { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,var(--brand-btn),var(--brand-btn-2)); display: grid; place-items: center; color: #fff; }
+.prompt-composer .send svg { width: 15px; height: 15px; }
+.ctx-meter { background: #fff; border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; }
+.ctx-meter .cm-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+.ctx-meter .cm-bar { height: 7px; border-radius: 99px; background: #edf1f7; margin-top: 9px; overflow: hidden; }
+.ctx-meter .cm-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--brand-mid),var(--brand-lime)); }
+.btn-demo { border-radius: 99px; padding: 9px 18px; font-size: 12px; font-weight: 700; }
+.btn-demo.primary { background: linear-gradient(135deg,var(--brand-btn),var(--brand-btn-2)); color:#fff; box-shadow: 0 6px 14px rgba(88,210,75,.28); }
+.btn-demo.secondary { background: #f1f5fa; color: var(--ink); }
+.btn-demo.is-hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(88,210,75,.4); }
+.btn-demo.is-focus { outline: 2px solid var(--blue-a); outline-offset: 3px; }
+.btn-demo.is-disabled { opacity: .45; cursor: not-allowed; }
+.btn-demo.is-loading { color: transparent; position: relative; }
+.btn-demo.is-loading::after { content:""; position:absolute; width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,.5); border-top-color:#fff; left:50%; top:50%; margin:-7px; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-demo.is-error { background: var(--err); color: #fff; }
+
+/* 规范集切换器 */
+.spec-switch { display: inline-flex; gap: 3px; background: #eef2f8; padding: 3px; border-radius: 11px; }
+.spec-switch button { font-size: 12px; font-weight: 600; padding: 7px 15px; border-radius: 8px; color: var(--ink-2); transition: all 180ms; }
+.spec-switch button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(16,32,64,.1); }
+
+/* ============================================================
+   政务红蓝组件规范集（云南政务 · 房管/物业 B 端 v1.0）
+   独立 --gov-* 令牌作用域，小圆角/细描边/无渐变，严格按文档
+   ============================================================ */
+.gov-scope {
+  --gov-blue-50:#EFF6FC; --gov-blue-100:#DCEAF8; --gov-blue-200:#B8D5F0;
+  --gov-blue-300:#8ABAE5; --gov-blue-400:#4E97D8; --gov-blue-500:#1B7AC6;
+  --gov-blue-600:#0062BB; --gov-blue-700:#004E96; --gov-blue-800:#003C73; --gov-blue-900:#002A52;
+  --gov-red-50:#FDEEF0; --gov-red-100:#FAD8DD; --gov-red-200:#F2B0BA;
+  --gov-red-300:#E57D8D; --gov-red-400:#D74760; --gov-red-500:#C8102E;
+  --gov-red-600:#AC0D27; --gov-red-700:#8A0A1F; --gov-red-800:#660717;
+  --gov-gray-50:#F7F9FC; --gov-gray-100:#EFF3F8; --gov-gray-200:#E3E9F1;
+  --gov-gray-300:#CBD4E0; --gov-gray-400:#9AA6B5; --gov-gray-500:#5F6B7A;
+  --gov-gray-600:#4A5563; --gov-gray-700:#2E3542; --gov-gray-800:#1C222C; --gov-gray-900:#10141A;
+  --gov-ok:#0B8A4B; --gov-ok-bg:#E8F5EE; --gov-warn:#C97A00; --gov-warn-bg:#FFF4E2;
+  --gov-sh1:0 1px 2px rgba(16,32,64,.06); --gov-sh2:0 4px 12px rgba(16,32,64,.10);
+  display: none; flex-direction: column; gap: 14px; min-height: 0;
+  font-family: "Noto Sans SC", "PingFang SC", var(--font-body);
+}
+.gov-scope.on { display: flex; }
+.showcase-grid.agent-only { display: none; }
+.showcase-grid.agent-only.on { display: grid; }
+.gov-banner {
+  background: #fff; border: 1px solid var(--gov-gray-200); border-top: 2px solid var(--gov-red-500);
+  border-radius: 6px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; box-shadow: var(--gov-sh1);
+}
+.gov-banner h3 { font-size: 15px; font-weight: 600; color: var(--gov-gray-900); }
+.gov-banner p { font-size: 11px; color: var(--gov-gray-500); margin-top: 2px; }
+.gov-ratio { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--gov-gray-600); }
+.gov-ratio .gr-bar { display: flex; height: 8px; width: 120px; border-radius: 2px; overflow: hidden; }
+.gov-ratio .gr-bar i:nth-child(1){ width:75%; background:var(--gov-blue-600); }
+.gov-ratio .gr-bar i:nth-child(2){ width:20%; background:var(--gov-gray-300); }
+.gov-ratio .gr-bar i:nth-child(3){ width:5%; background:var(--gov-red-500); }
+.gov-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.gov-card { background: #fff; border: 1px solid var(--gov-gray-200); border-radius: 6px; box-shadow: var(--gov-sh1); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.gov-card.wide { grid-column: span 2; }
+.gov-ch { padding: 10px 14px; border-bottom: 1px solid var(--gov-gray-200); display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
+.gov-ch b { font-size: 12.5px; font-weight: 600; color: var(--gov-gray-800); }
+.gov-ch span { font-family: var(--font-mono); font-size: 9.5px; color: var(--gov-gray-400); }
+.gov-cb { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 0; }
+.gov-label { font-size: 10.5px; color: var(--gov-gray-500); margin-bottom: 5px; }
+.gov-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* 5.1 Button */
+.g-btn { height: 36px; padding: 0 16px; border-radius: 4px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.g-btn.sm { height: 28px; padding: 0 12px; font-size: 12px; }
+.g-btn.primary { background: var(--gov-blue-600); color: #fff; }
+.g-btn.default { background: #fff; border: 1px solid var(--gov-blue-600); color: var(--gov-blue-600); }
+.g-btn.ghost { background: #fff; border: 1px solid var(--gov-gray-300); color: var(--gov-gray-600); }
+.g-btn.text { background: transparent; color: var(--gov-blue-600); }
+.g-btn.danger { background: var(--gov-red-500); color: #fff; }
+.g-btn.disabled { background: var(--gov-blue-100); color: var(--gov-blue-300); }
+.g-btn.loading { background: var(--gov-blue-600); color: transparent; position: relative; }
+.g-btn.loading::after { content:""; position:absolute; width:12px; height:12px; border-radius:50%; border:2px solid rgba(255,255,255,.5); border-top-color:#fff; left:50%; top:50%; margin:-6px; animation: spin 1.2s linear infinite; }
+/* 5.2 Input */
+.g-input { height: 36px; border: 1px solid var(--gov-gray-300); border-radius: 4px; padding: 0 12px; font-size: 13px; color: var(--gov-gray-700); background:#fff; display:flex; align-items:center; }
+.g-input.focus { border-color: var(--gov-blue-600); box-shadow: 0 0 0 3px rgba(0,98,187,.24); }
+.g-input.err { border-color: var(--gov-red-500); }
+.g-input.dis { border-color: var(--gov-gray-200); background: var(--gov-gray-50); color: var(--gov-gray-400); }
+.g-placeholder { color: var(--gov-gray-400); }
+.g-err-txt { font-size: 11px; color: var(--gov-red-500); display: flex; align-items: center; gap: 5px; }
+.g-err-txt::before { content:""; width:3px; height:3px; border-radius:50%; background:var(--gov-red-500); }
+/* 5.5 Tag / Badge */
+.g-tag { height: 22px; padding: 0 8px; border-radius: 2px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+.g-tag.blue { background: var(--gov-blue-50); color: var(--gov-blue-700); border: 1px solid var(--gov-blue-200); }
+.g-tag.red { background: var(--gov-red-50); color: var(--gov-red-600); border: 1px solid var(--gov-red-200); }
+.g-tag.gray { background: var(--gov-gray-100); color: var(--gov-gray-600); border: 1px solid var(--gov-gray-200); }
+.g-tag.green { background: var(--gov-ok-bg); color: var(--gov-ok); border: 1px solid #BEE3CE; }
+.g-badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--gov-red-500); color: #fff; font-size: 10px; font-weight: 600; display: inline-grid; place-items: center; }
+/* 5.6 Table */
+.g-table { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--gov-gray-700); }
+.g-table th { background: var(--gov-gray-50); height: 36px; padding: 0 10px; text-align: left; font-weight: 500; color: var(--gov-gray-700); border-bottom: 1px solid var(--gov-gray-200); }
+.g-table td { height: 38px; padding: 0 10px; border-bottom: 1px solid var(--gov-gray-200); }
+.g-table tr.zebra td { background: var(--gov-gray-50); }
+.g-table tr.selected td { background: var(--gov-blue-100); box-shadow: inset 2px 0 0 var(--gov-blue-600); }
+.g-table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.g-table .op { color: var(--gov-blue-600); cursor: pointer; }
+/* 5.10 Alert */
+.g-alert { border-radius: 4px; padding: 6px 10px; font-size: 10.5px; line-height: 1.45; display: flex; align-items: flex-start; gap: 8px; border-left: 4px solid; }
+.g-alert.info { background: var(--gov-blue-50); border-color: var(--gov-blue-600); color: var(--gov-blue-700); }
+.g-alert.ok { background: var(--gov-ok-bg); border-color: var(--gov-ok); color: var(--gov-ok); }
+.g-alert.warn { background: var(--gov-warn-bg); border-color: var(--gov-warn); color: var(--gov-warn); }
+.g-alert.err { background: var(--gov-red-50); border-color: var(--gov-red-500); color: var(--gov-red-600); }
+.g-alert b { display: block; font-weight: 600; }
+/* 5.11 Steps */
+.g-steps { display: flex; align-items: flex-start; }
+.g-step { display: flex; align-items: center; flex: 1; position: relative; }
+.g-step::after { content:""; position: absolute; left: 22px; right: 0; top: 11px; height: 1px; background: var(--gov-gray-200); }
+.g-step.done::after { background: var(--gov-blue-200); }
+.g-step:last-child::after { display: none; }
+.g-step .sn { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; flex: none; z-index: 1; }
+.g-step.done .sn { background: var(--gov-blue-600); color: #fff; }
+.g-step.cur .sn { background: #fff; border: 1px solid var(--gov-blue-600); color: var(--gov-blue-600); box-shadow: 0 0 0 3px var(--gov-blue-100); }
+.g-step.todo .sn { background: var(--gov-gray-100); color: var(--gov-gray-400); }
+.g-step .st { margin-left: 7px; font-size: 11px; color: var(--gov-gray-600); white-space: nowrap; }
+.g-step.cur .st { color: var(--gov-blue-700); font-weight: 600; }
+/* 5.4 Checkbox / Radio / Switch */
+.g-ctl { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--gov-gray-700); }
+.g-check { width: 16px; height: 16px; border-radius: 2px; display: grid; place-items: center; font-size: 11px; color: #fff; }
+.g-check.on { background: var(--gov-blue-600); }
+.g-check.off { border: 1px solid var(--gov-gray-300); background: #fff; }
+.g-radio { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; }
+.g-radio.on { border: 1px solid var(--gov-blue-600); }
+.g-radio.on::after { content:""; width: 8px; height: 8px; border-radius: 50%; background: var(--gov-blue-600); }
+.g-radio.off { border: 1px solid var(--gov-gray-300); }
+.g-switch { width: 40px; height: 20px; border-radius: 99px; background: var(--gov-gray-300); position: relative; }
+.g-switch.on { background: var(--gov-blue-600); }
+.g-switch::after { content:""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left 180ms; }
+.g-switch.on::after { left: 22px; }
+/* 5.7 Pagination + 5.13 Statistic */
+.g-page { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gov-gray-500); }
+.g-page .pg { min-width: 28px; height: 28px; border: 1px solid var(--gov-gray-200); border-radius: 2px; display: grid; place-items: center; color: var(--gov-gray-600); }
+.g-page .pg.cur { border-color: var(--gov-blue-600); color: var(--gov-blue-600); font-weight: 500; }
+.g-stat { display: flex; gap: 24px; }
+.g-stat .gs-l { font-size: 12px; color: var(--gov-gray-500); }
+.g-stat .gs-v { font-size: 26px; font-weight: 700; color: var(--gov-blue-800); font-family: var(--font-mono); line-height: 1.2; margin-top: 2px; }
+.g-stat .gs-d { font-size: 10.5px; color: var(--gov-ok); }
+
+/* 对比度 */
+.contrast-preview { border-radius: var(--r-md); padding: 28px; min-height: 130px; display: flex; flex-direction: column; justify-content: center; transition: all 200ms; }
+.contrast-preview h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.contrast-preview p { font-size: 13px; margin-top: 6px; }
+.ratio-badge { font-family: var(--font-mono); font-size: 30px; font-weight: 700; }
+.wcag-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+.wcag-pill { font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 99px; }
+.wcag-pass { background: #e6f8ee; color: #12924f; }
+.wcag-fail { background: #ffeaee; color: #e03148; }
+.color-field { display: flex; align-items: center; gap: 9px; background: #f6f8fc; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 7px 10px; }
+.color-field input[type=color] { width: 30px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 7px; }
+.color-field input[type=text] { flex: 1; border: 0; background: none; outline: none; font-family: var(--font-mono); font-size: 12.5px; }
+
+/* 排版与间距 */
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.slider-row input[type=range] { flex: 1; accent-color: var(--brand-mid); }
+.slider-val { font-family: var(--font-mono); font-size: 12px; font-weight: 700; min-width: 54px; text-align: right; }
+.type-sample { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.type-sample:last-child { border-bottom: 0; }
+.type-sample .ts-tag { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); white-space: nowrap; }
+.space-bar { display: flex; align-items: center; gap: 12px; margin: 7px 0; }
+.space-bar .sb-name { font-family: var(--font-mono); font-size: 10.5px; width: 70px; color: var(--ink-2); }
+.space-bar .sb-block { height: 14px; border-radius: 4px; background: linear-gradient(90deg,var(--brand-mid),var(--brand-lime)); }
+.space-bar .sb-num { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.shadow-demo { width: 100%; height: 96px; border-radius: var(--r-md); background: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: 10px; }
+
+/* 导出 */
+.code-box { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; background: #f6f8fc; border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 16px; overflow: auto; max-height: 460px; white-space: pre; color: #2a3a4f; }
+
+/* 提示条 */
+.toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; padding: 10px 20px; border-radius: var(--r-pill); box-shadow: 0 12px 30px rgba(0,0,0,.24); opacity: 0; pointer-events: none; transition: all 260ms var(--ease); z-index: 99; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 固定 1920×1080 画布，靠整体等比缩放适配窗口，不使用断点重排 */
+</style>
+</head>
+<body>
+<div class="workspace">
+ <div class="window">
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span>TANGRAM<span style="font-family:var(--font-mono);font-size:9.5px;font-weight:500;color:var(--ink-3);letter-spacing:.1em;border-left:1px solid var(--line-2);padding-left:9px;margin-left:3px">TANG'S DESIGN OS</span></div>
+    <nav class="tabs" aria-label="工作台导航">
+      <button class="tab active" data-view="overview">设计概览</button>
+      <button class="tab" data-view="assets">设计资产</button>
+      <button class="tab" data-view="tokens">色彩 Tokens</button>
+      <button class="tab" data-view="components">Agent 组件库</button>
+      <button class="tab" data-view="contrast">对比度检测</button>
+      <button class="tab" data-view="type">排版与间距</button>
+      <button class="tab" data-view="export">导出规范</button>
+    </nav>
+    <div class="top-spacer"></div>
+    <div class="search-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索组件 / Token</div>
+    <div class="avatars" aria-label="协作设计师"><span class="av1">汤</span><span class="av2">A</span><span class="av3">L</span><span class="av4">+</span></div>
+    <button class="icon-circle" title="设置" id="topSetting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </header>
+
+  <!-- ============ 视图 1：设计概览 ============ -->
+  <main class="view active" id="view-overview">
+    <div class="overview-grid">
+      <!-- 左侧 Agent 面板 -->
+      <section class="agent-panel" aria-label="设计系统 Agent 助手">
+        <svg class="agent-waves" viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 120 C120 70, 220 170, 340 110 S520 60, 600 100" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.1"/>
+          <path d="M0 140 C130 95, 230 185, 360 130 S530 85, 600 120" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.1"/>
+          <path d="M0 160 C140 120, 250 200, 380 150 S540 110, 600 140" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="1.1"/>
+          <path d="M0 100 C110 150, 210 60, 330 125 S510 175, 600 130" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.1"/>
+          <path d="M0 180 C150 140, 260 210, 400 165 S550 135, 600 165" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+        </svg>
+        <div class="agent-top">
+          <div class="brand-badge"><span class="b-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span>TANGRAM Agent</div>
+          <button class="back-circle" title="重置对话" id="resetChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+        </div>
+        <h1 class="agent-hello">你好，设计师<br/>我能帮你构建什么？</h1>
+        <div class="agent-chat" id="agentChat">
+          <div class="bubble-user">向我展示 Agent 设计系统的色板与组件规范</div>
+          <div class="bubble-agent">已载入 <b>TANGRAM DS v2.4</b>：42 个设计令牌、18 个 Agent 组件、4 套渐变语义色。需要我从哪一部分开始？</div>
+          <div class="bubble-user">帮我确认正文对比度和组件状态是否齐全</div>
+          <div class="bubble-agent">正文对比度 <b>15.07:1</b>（AAA 通过）；Agent 组件覆盖空闲 / 运行 / 完成 / 错误四态，按钮覆盖六态。</div>
+        </div>
+        <div class="cap-card">
+          <div class="cap-hd">Agent 能力矩阵 <span>4 项技能 · 已就绪</span></div>
+          <div class="cap-grid">
+            <div class="cap-item" data-goto="tokens"><span class="cap-ico">◈</span><div><div class="cap-t">色阶生成</div><div class="cap-s">7 组 50–900 色阶</div></div></div>
+            <div class="cap-item" data-goto="contrast"><span class="cap-ico">◐</span><div><div class="cap-t">对比校验</div><div class="cap-s">WCAG AA / AAA</div></div></div>
+            <div class="cap-item" data-goto="components"><span class="cap-ico">❖</span><div><div class="cap-t">组件组装</div><div class="cap-s">18 个 Agent 组件</div></div></div>
+            <div class="cap-item" data-goto="export"><span class="cap-ico">↗</span><div><div class="cap-t">规范导出</div><div class="cap-s">CSS / JSON Tokens</div></div></div>
+          </div>
+        </div>
+        <div class="glass-wrap">
+          <div class="tilt-tags"><span class="tilt-tag">色彩</span><span class="tilt-tag">字阶</span><span class="tilt-tag">间距</span><span class="tilt-tag">圆角</span><span class="tilt-tag">组件</span></div>
+          <div class="glass-card" data-goto="tokens">
+            <span class="glass-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span>
+            <div><div class="glass-title">设计系统概览</div><div class="glass-sub">5 类基础令牌 · 组件就绪度 92%</div></div>
+            <span class="glass-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+          </div>
+        </div>
+        <div class="quick-row">
+          <button class="quick-chip" data-q="color">显示品牌色板与色阶 →</button>
+          <button class="quick-chip" data-q="contrast">检查文字与背景对比度 →</button>
+          <button class="quick-chip" data-q="components">列出 Agent 组件库 →</button>
+        </div>
+        <form class="agent-input" id="agentForm">
+          <button type="button" class="agent-plus" title="新增会话" id="agentPlus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input id="agentInput" placeholder="向我问任何设计规范问题" autocomplete="off" />
+          <button type="submit" class="agent-send" title="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+      </section>
+
+      <!-- 右侧：浅色仪表盘 -->
+      <section class="dash">
+        <div class="dash-nav"><b>设计概览</b><span>令牌</span><span>组件</span><span>规范</span></div>
+        <div class="dash-head">
+          <div><div class="dash-title">设计系统概览</div><div class="dash-date" id="todayDate">2026年12月24日 · TANGRAM DS v2.4</div></div>
+          <div class="dash-actions"><button class="select-pill" id="periodBtn">本季度 ▾</button><button class="btn-green" data-goto="export">导出 Tokens</button></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-top">设计令牌 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span></div>
+            <div class="kpi-val">42</div>
+            <div class="kpi-foot"><span class="delta">+8 本周</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 14 L12 12 L24 15 L36 8 L48 10 L60 5 L72 7 L90 2" fill="none" stroke="#43c95a" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">Agent 组件 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span></div>
+            <div class="kpi-val">18</div>
+            <div class="kpi-foot"><span class="delta">+3 新增</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 13 L15 11 L30 12 L45 6 L60 9 L75 4 L90 3" fill="none" stroke="#2f80ed" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">对比达标率 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></span></div>
+            <div class="kpi-val">+94%</div>
+            <div class="kpi-foot"><span>WCAG AA</span><svg class="spark" viewBox="0 0 90 18"><path d="M0 15 L18 12 L36 10 L54 8 L72 5 L90 3" fill="none" stroke="#ffb020" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top">主题模式 <span class="kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 3v9l9 0"/></svg></span></div>
+            <div class="kpi-val">4 <span style="font-size:12px;color:var(--ink-3);font-weight:600">套</span></div>
+            <div class="kpi-foot"><span>翠绿 / 青绿 / 紫粉 / 橙粉紫</span></div>
+          </div>
+        </div>
+
+        <div class="duo-grid">
+          <div class="card-lav">
+            <div class="cl-top"><span>色彩系统</span><span class="cl-prog">覆盖率 77%</span></div>
+            <div class="cl-num">24 <span class="cl-unit">色阶</span></div>
+            <svg class="cl-chart" viewBox="0 0 260 46" preserveAspectRatio="none">
+              <path d="M0 34 Q20 32 40 36 T80 28 T120 32 T160 18 T200 24 T260 12" fill="none" stroke="#8b6de0" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="40" cy="36" r="2.6" fill="#ff8a5b"/><circle cx="120" cy="32" r="2.6" fill="#ff8a5b"/><circle cx="200" cy="24" r="2.6" fill="#ff8a5b"/>
+            </svg>
+            <div class="cl-bottom"><div class="cl-dots"><span></span><span></span><span></span><span></span></div><span style="cursor:pointer;font-weight:700;color:var(--lav-ink)" data-goto="tokens">查看色板 →</span></div>
+          </div>
+          <div class="card-white">
+            <div class="cw-top"><span>无障碍合规</span><span class="cw-tag">● 状态良好</span></div>
+            <div class="cw-num">4.8 <span style="font-size:11px;color:var(--ink-3);font-weight:600">/ 5.0</span></div>
+            <div class="cw-gauge"><svg width="150" height="66" viewBox="0 0 150 66"><path d="M15 58 A60 60 0 0 1 135 58" fill="none" stroke="#eef2f8" stroke-width="9" stroke-linecap="round"/><path d="M15 58 A60 60 0 0 1 118 22" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#43c95a"/><stop offset="1" stop-color="#c8ef48"/></linearGradient></defs></svg></div>
+            <div class="gauge-row">
+              <div style="display:flex;align-items:center;gap:6px"><span class="g-avatar" style="background:#ff9a76">汤</span><div class="g-bar"><div style="display:flex;justify-content:space-between"><span>正文对比</span><span class="g-pct">AA</span></div><div class="g-line"><i style="width:88%"></i></div></div></div>
+            </div>
+            <div class="gauge-row" style="margin-top:8px">
+              <div style="display:flex;align-items:center;gap:6px"><span class="g-avatar" style="background:#5ec8ff">A</span><div class="g-bar"><div style="display:flex;justify-content:space-between"><span>控件状态</span><span class="g-pct">96%</span></div><div class="g-line"><i style="width:96%"></i></div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="feed-grid">
+          <div class="feed-card">
+            <div class="feed-hd">最近设计动态 <span class="fh-badge">LIVE · 4 条</span></div>
+            <div class="feed-list">
+              <div class="feed-item"><span class="feed-dot" style="background:#e6f8ee;color:#12924f">✦</span><div class="feed-txt"><b>汤汤</b> 定稿品牌主色阶 <em>Brand 50–900</em></div><span class="feed-time">2 分钟前</span></div>
+              <div class="feed-item"><span class="feed-dot" style="background:#e7f2ff;color:#1c7ed6">❖</span><div class="feed-txt"><b>Agent</b> 生成 Thinking Trace 组件规范</div><span class="feed-time">18 分钟前</span></div>
+              <div class="feed-item"><span class="feed-dot" style="background:#f3eaff;color:#7a5cc9">◐</span><div class="feed-txt"><b>校验通过</b> 正文对比度升级至 <em>AAA</em></div><span class="feed-time">1 小时前</span></div>
+              <div class="feed-item"><span class="feed-dot" style="background:#ffeaf0;color:#e03148">◈</span><div class="feed-txt"><b>L</b> 新增橙粉紫渐变语义主题</div><span class="feed-time">昨天</span></div>
+            </div>
+          </div>
+          <div class="feed-card">
+            <div class="feed-hd">组件状态分布 <span class="fh-badge">18 组件</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+              <div class="dist-row"><span class="dist-name">已定稿</span><span class="dist-track"><i style="width:72%;background:linear-gradient(90deg,var(--brand-mid),var(--brand-lime))"></i></span><span class="dist-num">13</span></div>
+              <div class="dist-row"><span class="dist-name">评审中</span><span class="dist-track"><i style="width:22%;background:linear-gradient(90deg,var(--blue-a),var(--blue-b))"></i></span><span class="dist-num">4</span></div>
+              <div class="dist-row"><span class="dist-name">草稿</span><span class="dist-track"><i style="width:6%;background:#ffb020"></i></span><span class="dist-num">1</span></div>
+            </div>
+            <div class="dist-legend"><span><i style="background:var(--brand-mid)"></i>稳定</span><span><i style="background:var(--blue-a)"></i>迭代</span><span><i style="background:#ffb020"></i>待办</span></div>
+          </div>
+        </div>
+
+        <div class="tri-grid">
+          <div class="mini-card">
+            <h4>已定稿令牌</h4><div class="mc-sub">稳定运行</div>
+            <div class="mc-big">32</div><div class="mc-foot"><span class="delta">+12%</span> 本季度</div>
+          </div>
+          <div class="mini-card">
+            <h4>迭代中组件</h4><div class="mc-sub">预计 7 天内</div>
+            <div class="mc-big">6</div>
+            <svg class="spark" viewBox="0 0 120 30" style="margin-top:4px"><rect x="6" y="16" width="8" height="14" rx="2" fill="#d9e2ee"/><rect x="22" y="10" width="8" height="20" rx="2" fill="#d9e2ee"/><rect x="38" y="20" width="8" height="10" rx="2" fill="#d9e2ee"/><rect x="54" y="6" width="8" height="24" rx="2" fill="#43c95a"/><rect x="70" y="14" width="8" height="16" rx="2" fill="#c8ef48"/><rect x="86" y="9" width="8" height="21" rx="2" fill="#43c95a"/><rect x="102" y="18" width="8" height="12" rx="2" fill="#d9e2ee"/></svg>
+          </div>
+          <div class="card-teal">
+            <h4>语义色占比</h4>
+            <div class="teal-bar"><i></i></div>
+            <div class="teal-foot"><span>主色 70% · 渐变 30%</span><span>4 套主题</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============ 视图 2：设计资产（还原第二张图，独立 tab） ============ -->
+  <section class="view" id="view-assets">
+    <div class="assets-head">
+      <div class="assets-title"><span class="dim">TANGRAM · 面向 Agent 产品</span>你的设计资产总览</div>
+      <div class="row"><button class="btn-soft">本周 ▾</button><button class="btn-soft">全部组件 ▾</button><button class="btn-soft">2026 ▾</button></div>
+    </div>
+    <div class="assets-grid">
+      <div class="asset-left">
+        <div class="dots-bg"></div>
+        <h3>你的<span class="dim">Agent 设计系统</span></h3>
+        <div class="asset-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索令牌 / 组件</div>
+        <div class="asset-filters"><span class="f-pill">◆ 全部主题</span><span class="f-pill">◉ 组件库</span></div>
+        <div class="asset-circle-btns"><button class="icon-circle" title="返回" data-goto="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button><button class="icon-circle" title="向上"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button class="icon-circle" title="设置" data-goto="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+      </div>
+      <div class="stat-stack">
+        <div class="stat-big">
+          <div><div class="sb-title">令牌统计</div><div class="sb-vals">
+            <div class="sb-v"><b>42</b><span>基础令牌</span></div>
+            <div class="sb-v"><b>18</b><span>Agent 组件</span> <em>+14%</em></div>
+          </div></div>
+          <svg width="70" height="44" viewBox="0 0 70 44"><rect x="4" y="26" width="8" height="18" rx="2" fill="#d9e2ee"/><rect x="17" y="18" width="8" height="26" rx="2" fill="#c8ef48"/><rect x="30" y="22" width="8" height="22" rx="2" fill="#d9e2ee"/><rect x="43" y="10" width="8" height="34" rx="2" fill="#43c95a"/><rect x="56" y="15" width="8" height="29" rx="2" fill="#43c95a"/></svg>
+        </div>
+        <div class="stat-duo">
+          <div class="stat-mini"><div class="sm-top"><span>组件复用率</span><span class="faint" style="font-size:14px">↗</span></div><div class="sm-v">0.82 <em style="font-style:normal;color:var(--ok);font-size:11px">+6</em></div></div>
+          <div class="stat-mini"><div class="sm-top"><span>设计一致性</span><span class="faint" style="font-size:14px">↗</span></div><div class="sm-v">8.574 <em style="font-style:normal;color:var(--ok);font-size:11px">+37</em></div></div>
+        </div>
+      </div>
+      <div class="sunset-card">
+        <div class="sc-tag">✦ TANGRAM 设计助手</div>
+        <div class="sc-title">请问我需要什么？<br/>帮你生成 Agent 设计规范</div>
+        <div class="sc-wave"><svg width="100%" height="34" viewBox="0 0 240 34" preserveAspectRatio="none"><path d="M0 17 Q8 6 16 17 T32 17 T48 17 T64 17 T80 17 T96 17 T112 17 T128 17 T144 17 T160 17 T176 17 T192 17 T208 17 T224 17 T240 17" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/></svg></div>
+        <button class="sc-mic" data-goto="components" title="浏览组件库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
+      </div>
+    </div>
+
+    <div class="comp-strip">
+      <div class="comp-card mint">
+        <div class="cc-hd"><div><div>Agent Card</div><div class="cc-sub">智能体身份卡 · #01</div></div><span style="font-size:18px">✦</span></div>
+        <div class="cc-meta"><span>在线</span><span>运行中</span><span>思考中</span></div>
+      </div>
+      <div class="comp-card white">
+        <div class="cc-hd"><div><div>Tool Call</div><div class="cc-sub">工具调用步骤 · #02</div></div><span style="font-size:16px">⌘</span></div>
+        <div class="cc-meta"><span>待执行</span><span>成功</span><span>失败</span></div>
+      </div>
+      <div class="comp-card white">
+        <div class="cc-hd"><div><div>Thinking Trace</div><div class="cc-sub">推理链折叠面板 · #03</div></div><svg class="comp-ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="#eef2f8" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="#43c95a" stroke-width="5" stroke-linecap="round" stroke-dasharray="118 138" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#1b2738">86%</text></svg></div>
+        <div class="cc-meta"><span>可折叠</span><span>流式</span><span>带时间戳</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 视图 3：色彩 Tokens ============ -->
+  <section class="view" id="view-tokens">
+    <div class="page-head">
+      <div><div class="page-eyebrow">01 / COLOR TOKENS</div><div class="page-title">色彩系统与色阶</div><div class="page-desc">点击任意色块即可复制 HEX 值。切换品牌主题，左侧 Agent 面板与全站强调色实时联动。</div></div>
+      <button class="btn-green" data-goto="export">复制全部 CSS</button>
+    </div>
+    <div class="stack">
+      <div class="panel"><div class="panel-hd"><h3>品牌主题预设</h3><span class="chip-note">实时联动全站</span></div><div class="panel-bd"><div class="theme-presets" id="themePresets"></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>语义色板</h3><span class="chip-note">点击复制 HEX</span></div><div class="panel-bd" id="paletteRoot"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ 视图 3：Agent 组件库 ============ -->
+  <section class="view" id="view-components">
+    <div class="page-head">
+      <div><div class="page-eyebrow">02 / COMPONENT LIBRARY</div><div class="page-title">设计系统组件库</div><div class="page-desc">两套规范集：TANGRAM Agent 组件与云南政务红蓝 B 端组件，均按原始令牌真实渲染。</div></div>
+      <div class="spec-switch" id="specSwitch"><button class="on" data-spec="agent">TANGRAM Agent</button><button data-spec="gov">政务红蓝 v1.0</button></div>
+    </div>
+    <div class="showcase-grid agent-only on">
+      <div class="panel"><div class="panel-hd"><h3>Agent 身份卡</h3><div class="state-switch" data-target="acard"><button class="on" data-s="idle">空闲</button><button data-s="run">运行</button><button data-s="ok">完成</button><button data-s="err">错误</button></div></div><div class="panel-bd"><div class="demo-stage"><div class="acard" id="demo-acard"><div class="a-av">A</div><div><div class="a-name">TANGRAM 设计 Agent</div><div class="a-desc">负责令牌生成与规范校验</div></div><span class="a-status status-dot s-idle"><i></i>空闲</span></div></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>工具调用 Tool Call</h3><div class="state-switch" data-target="toolcall"><button class="on" data-s="idle">待执行</button><button data-s="run">执行中</button><button data-s="ok">成功</button><button data-s="err">失败</button></div></div><div class="panel-bd"><div class="demo-stage"><div class="toolcall" id="demo-toolcall"><div class="tc-hd"><span class="tc-ico">⌘</span><span>read_design_tokens</span><span class="a-status status-dot s-idle" style="margin-left:auto"><i></i>待执行</span></div><div class="tc-body">{"scope": "color.semantic", "count": 42}</div></div></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>推理链 Thinking Trace</h3><span class="chip-note">可折叠 · 流式</span></div><div class="panel-bd"><div class="demo-stage"><details class="thinking" open><summary>✦ 推理过程 · 1.4s</summary><pre>1. 解析设计需求：Agent 工作台需要高对比、柔和渐变语义
+2. 检索令牌库：命中 42 个基础令牌
+3. 校验 WCAG AA：正文对比度 7.2:1 ✓
+4. 输出组件配置与 CSS 变量</pre></details></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>消息气泡 & 输入器</h3><span class="chip-note">4 种角色</span></div><div class="panel-bd"><div class="demo-stage"><div class="msg-bubble user">帮我校验这套绿色的对比度</div><div class="msg-bubble agent">已校验：翠绿 #009E4F 与白字对比度 4.6:1，符合 WCAG AA。</div><div class="prompt-composer" id="demoComposer"><input placeholder="向设计 Agent 提问…" /><button class="send" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>按钮六态</h3><div class="state-switch" data-target="btn"><button class="on" data-s="default">默认</button><button data-s="hover">悬停</button><button data-s="focus">聚焦</button><button data-s="loading">加载</button><button data-s="disabled">禁用</button><button data-s="error">错误</button></div></div><div class="panel-bd"><div class="demo-stage"><div class="row"><button class="btn-demo primary" id="demo-btn">导出设计规范</button><button class="btn-demo secondary">取消</button></div></div></div></div>
+      <div class="panel"><div class="panel-hd"><h3>上下文用量 Context Meter</h3><span class="chip-note">进度语义</span></div><div class="panel-bd"><div class="demo-stage"><div class="ctx-meter"><div class="cm-top"><span>上下文窗口</span><span class="mono">12.4k / 32k</span></div><div class="cm-bar"><i style="width:39%"></i></div><div style="font-size:10.5px;color:var(--ink-3);margin-top:7px">剩余 61% · 可继续加载组件规范</div></div></div></div></div>
+    </div>
+
+    <!-- 政务红蓝组件规范集 v1.0 -->
+    <div class="gov-scope" id="govScope">
+      <div class="gov-banner">
+        <div><h3>云南政务 · 房管 / 物业 B 端组件规范（红蓝政务风）v1.0</h3><p>庄重 · 清晰 · 可信 · 克制　|　政务蓝承担功能语义，政务红仅作标识与最高级警示　|　小圆角 ≤6px、细描边、无渐变</p></div>
+        <div class="gov-ratio">蓝 : 中性 : 红 = 75 : 20 : 5 <span class="gr-bar"><i></i><i></i><i></i></span></div>
+      </div>
+      <div class="gov-grid">
+        <!-- 5.1 Button -->
+        <div class="gov-card"><div class="gov-ch"><b>Button 按钮</b><span>5.1 · 28 / 36 / 44</span></div><div class="gov-cb">
+          <div class="gov-label">五型 + 加载态</div>
+          <div class="gov-row">
+            <button class="g-btn primary">主按钮</button>
+            <button class="g-btn default">次按钮</button>
+            <button class="g-btn ghost">幽灵</button>
+            <button class="g-btn text">文字按钮</button>
+            <button class="g-btn danger">危险</button>
+            <button class="g-btn loading">提交中…</button>
+            <button class="g-btn disabled">禁用</button>
+          </div>
+          <div class="gov-label" style="margin-top:6px">行内小尺寸 · 按钮间距 8px</div>
+          <div class="gov-row"><button class="g-btn sm default">查询</button><button class="g-btn sm ghost">重置</button><button class="g-btn sm text">查看</button></div>
+        </div></div>
+        <!-- 5.2 Input -->
+        <div class="gov-card"><div class="gov-ch"><b>Input 输入框</b><span>5.2 · 36px / 圆角 4</span></div><div class="gov-cb">
+          <div><div class="gov-label">默认 / 聚焦</div><div class="gov-row">
+            <div class="g-input" style="flex:1"><span class="g-placeholder">如：五华区莲华街道 8 号</span></div>
+            <div class="g-input focus" style="flex:1">五华区莲华街道 8 号</div>
+          </div></div>
+          <div><div class="gov-label">错误（描边 + 文字提示）</div><div class="g-input err">五华区</div><div class="g-err-txt" style="margin-top:5px">请输入完整门牌号，如：莲华街道 8 号</div></div>
+          <div><div class="gov-label">禁用</div><div class="g-input dis">已归档，不可编辑</div></div>
+        </div></div>
+        <!-- 5.5 Tag / Badge -->
+        <div class="gov-card"><div class="gov-ch"><b>Tag / Badge</b><span>5.5 · 22px / 圆角 2</span></div><div class="gov-cb">
+          <div class="gov-label">四类语义标签</div>
+          <div class="gov-row"><span class="g-tag blue">已受理</span><span class="g-tag red">待整改</span><span class="g-tag gray">已归档</span><span class="g-tag green">已办结</span></div>
+          <div class="gov-label" style="margin-top:10px">Badge 数字气泡与小红点</div>
+          <div class="gov-row"><span>待办工单 <span class="g-badge">12</span></span><span style="margin-left:12px">消息提醒 <span class="g-badge" style="background:var(--gov-blue-600)">3</span></span></div>
+          <div class="gov-label" style="margin-top:10px">多选 Tag（蓝 50 底 / blue-700 字 / blue-200 边）</div>
+          <div class="gov-row"><span class="g-tag blue">五华区 ✕</span><span class="g-tag blue">盘龙区 ✕</span><span class="g-tag blue">+2</span></div>
+        </div></div>
+        <!-- 5.6 Table (span 2) -->
+        <div class="gov-card wide"><div class="gov-ch"><b>Table 表格</b><span>5.6 · 行高 48 / 斑马纹 / 选中行</span></div><div class="gov-cb" style="justify-content:flex-start">
+          <table class="g-table">
+            <thead><tr><th style="width:34px"><span class="g-check on" style="width:14px;height:14px">✓</span></th><th>楼盘名称</th><th>所属片区</th><th style="text-align:right">在管户数</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+            <tbody>
+              <tr class="selected"><td><span class="g-check on" style="width:14px;height:14px">✓</span></td><td>莲华景苑</td><td>五华区 · 莲华街道</td><td class="num">1,240</td><td><span class="g-tag blue">已受理</span></td><td class="num"><span class="op">查看</span>　<span class="op">编辑</span></td></tr>
+              <tr class="zebra"><td><span class="g-check off" style="width:14px;height:14px"></span></td><td>金域蓝湾</td><td>盘龙区 · 拓东街道</td><td class="num">986</td><td><span class="g-tag green">已办结</span></td><td class="num"><span class="op">查看</span>　<span class="op">编辑</span></td></tr>
+              <tr><td><span class="g-check off" style="width:14px;height:14px"></span></td><td>春城雅筑</td><td>官渡区 · 关上街道</td><td class="num">2,108</td><td><span class="g-tag red">待整改</span></td><td class="num"><span class="op">查看</span>　<span class="op">更多</span></td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:10.5px;color:var(--gov-gray-500);margin-top:auto;padding-top:8px;border-top:1px solid var(--gov-gray-200)">首列必须为可识别名称 · 数字列右对齐等宽带千分位 · 操作列最多 3 个，超出收进「更多」</div>
+        </div></div>
+        <!-- 5.10 Alert -->
+        <div class="gov-card"><div class="gov-ch"><b>Alert 提示</b><span>5.10 · 左侧 4px 语义条</span></div><div class="gov-cb">
+          <div class="g-alert info"><div><b>信息提示</b>待复核材料共 12 份，请于本周五前完成核验。</div></div>
+          <div class="g-alert ok"><div><b>办结成功</b>该工单已完成归档，可继续办理下一项。</div></div>
+          <div class="g-alert warn"><div><b>超期提醒</b>有 3 条诉求已临近办理时限，请尽快处理。</div></div>
+          <div class="g-alert err"><div><b>校验失败</b>请补全产权证号后重新提交（不可恢复操作需二次确认）。</div></div>
+        </div></div>
+        <!-- 5.11 Steps -->
+        <div class="gov-card"><div class="gov-ch"><b>Steps 步骤条</b><span>5.11 · 节点 22px</span></div><div class="gov-cb">
+          <div class="gov-label">受理审批流程 · 最多 5 步</div>
+          <div class="g-steps" style="margin:12px 0">
+            <div class="g-step done"><span class="sn">✓</span><span class="st">受理</span></div>
+            <div class="g-step done"><span class="sn">✓</span><span class="st">初审</span></div>
+            <div class="g-step cur"><span class="sn">3</span><span class="st">复核</span></div>
+            <div class="g-step todo"><span class="sn">4</span><span class="st">办结</span></div>
+          </div>
+          <div class="gov-label" style="margin-top:14px">Tab / Menu 选中态</div>
+          <div class="gov-row" style="border-bottom:1px solid var(--gov-gray-200);padding-bottom:0">
+            <span style="padding:9px 12px;font-size:12px;color:var(--gov-blue-600);border-bottom:2px solid var(--gov-blue-600);font-weight:600">概览</span>
+            <span style="padding:9px 12px;font-size:12px;color:var(--gov-gray-500)">统计</span>
+            <span style="padding:9px 12px;font-size:12px;color:var(--gov-gray-500)">运维</span>
+          </div>
+        </div></div>
+        <!-- 5.4 + 5.7 + 5.13 -->
+        <div class="gov-card"><div class="gov-ch"><b>表单控件 / 分页 / 统计</b><span>5.4 · 5.7 · 5.13</span></div><div class="gov-cb">
+          <div class="gov-row"><span class="g-ctl"><span class="g-check on">✓</span>已选中</span><span class="g-ctl"><span class="g-check off"></span>未选中</span><span class="g-ctl"><span class="g-radio on"></span>单选 A</span><span class="g-ctl"><span class="g-switch on"></span>即时生效</span></div>
+          <div class="gov-row" style="margin-top:8px"><div class="g-page"><span>共 163 条 / 每页 10 条</span><span class="pg">‹</span><span class="pg cur">3</span><span class="pg">4</span><span class="pg">›</span></div></div>
+          <div class="g-stat" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--gov-gray-200)">
+            <div><div class="gs-l">在管小区</div><div class="gs-v">42,520</div><div class="gs-d">+12% 本季度</div></div>
+            <div><div class="gs-l">待办工单</div><div class="gs-v">1,240</div><div class="gs-d" style="color:var(--gov-warn)">待复核</div></div>
+          </div>
+        </div></div>
+        <!-- 5.8 Modal + 无障碍硬指标（补齐第三行） -->
+        <div class="gov-card"><div class="gov-ch"><b>Modal / 无障碍</b><span>5.8 · 第七章</span></div><div class="gov-cb">
+          <div style="border:1px solid var(--gov-gray-200);border-top:3px solid var(--gov-red-500);border-radius:6px;box-shadow:0 8px 24px rgba(16,32,64,.12);padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12px;color:var(--gov-gray-800)">危险确认 · 撤销办理</b><span style="color:var(--gov-gray-400);font-size:13px">×</span></div>
+            <p style="font-size:10.5px;color:var(--gov-gray-500);margin:6px 0 9px">撤销后工单将退回上一节点且不可恢复，请确认继续？</p>
+            <div style="display:flex;justify-content:flex-end;gap:8px"><button class="g-btn sm ghost">取消</button><button class="g-btn sm danger">确认撤销</button></div>
+          </div>
+          <div class="gov-label" style="margin-top:8px">无障碍硬指标</div>
+          <div style="font-size:10.5px;color:var(--gov-gray-600);line-height:1.7">正文对比 ≥4.5:1 · 3px 蓝色焦点环<br/>全流程 Tab 可达 · 状态不单靠颜色<br/>图标按钮必带 aria-label</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 视图 4：对比度检测 ============ -->
+  <section class="view" id="view-contrast">
+    <div class="page-head">
+      <div><div class="page-eyebrow">03 / CONTRAST CHECKER</div><div class="page-title">WCAG 对比度检测器</div><div class="page-desc">实时计算前景与背景的对比度，并给出 AA / AAA 达标判定（正文 ≥ 4.5，大字 ≥ 3）。</div></div>
+      <button class="btn-soft" id="swapColors">⇄ 交换前景 / 背景</button>
+    </div>
+    <div class="showcase-grid">
+      <div class="panel"><div class="panel-hd"><h3>取色器</h3><span class="chip-note">支持 HEX 输入</span></div><div class="panel-bd stack">
+        <div class="field"><div class="palette-label">前景文字色</div><div class="color-field"><input type="color" id="fgColor" value="#1b2738" /><input type="text" id="fgHex" value="#1B2738" /></div></div>
+        <div class="field"><div class="palette-label">背景色</div><div class="color-field"><input type="color" id="bgColor" value="#ffffff" /><input type="text" id="bgHex" value="#FFFFFF" /></div></div>
+        <div class="palette-label" style="margin-top:4px">快速预设</div>
+        <div class="row" id="contrastPresets"></div>
+      </div></div>
+      <div class="panel"><div class="panel-hd"><h3>实时结果</h3><span class="chip-note">WCAG 2.1</span></div><div class="panel-bd stack">
+        <div class="contrast-preview" id="contrastPreview"><h2>TANGRAM 设计系统</h2><p>让每一个 Agent 界面都清晰可读、可访问。</p></div>
+        <div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--ink-2);font-weight:600">对比度</span><span class="ratio-badge" id="ratioVal">14.2 : 1</span></div>
+        <div class="wcag-row" id="wcagRow"></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ 视图 5：排版与间距 ============ -->
+  <section class="view" id="view-type">
+    <div class="page-head">
+      <div><div class="page-eyebrow">04 / TYPE · SPACE · ELEVATION</div><div class="page-title">排版 · 间距 · 阴影</div><div class="page-desc">调节基准字号、比例、圆角与阴影，右侧实时预览并同步写入 CSS 变量。</div></div>
+      <button class="btn-soft" id="resetTokens">↺ 恢复默认令牌</button>
+    </div>
+    <div class="showcase-grid">
+      <div class="panel"><div class="panel-hd"><h3>令牌调节</h3><span class="chip-note">实时生效</span></div><div class="panel-bd stack">
+        <div class="field"><div class="palette-label">基准字号 <span class="mono">--type-base</span></div><div class="slider-row"><input type="range" id="baseRange" min="12" max="18" step="1" value="14" /><span class="slider-val" id="baseVal">14px</span></div></div>
+        <div class="field"><div class="palette-label">字阶比例 <span class="mono">--type-scale</span></div><div class="slider-row"><input type="range" id="scaleRange" min="1.15" max="1.33" step="0.01" value="1.25" /><span class="slider-val" id="scaleVal">1.25</span></div></div>
+        <div class="field"><div class="palette-label">卡片圆角 <span class="mono">--r-card</span></div><div class="slider-row"><input type="range" id="radiusRange" min="6" max="32" step="2" value="22" /><span class="slider-val" id="radiusVal">22px</span></div></div>
+        <div class="field"><div class="palette-label">阴影强度 <span class="mono">--sh-strength</span></div><div class="slider-row"><input type="range" id="shadowRange" min="0" max="2" step="0.25" value="1" /><span class="slider-val" id="shadowVal">1.0×</span></div></div>
+        <div style="font-size:11px;color:var(--ink-3)">全部变量已注入 <span class="mono">:root</span>，导出页可一键获取完整 CSS。</div>
+      </div></div>
+      <div class="panel"><div class="panel-hd"><h3>字阶 & 间距预览</h3><span class="chip-note">模块化比例</span></div><div class="panel-bd">
+        <div id="typeScalePreview"></div>
+        <div style="font-size:12px;font-weight:700;margin:16px 0 8px">4px 基线间距</div>
+        <div id="spacePreview"></div>
+        <div class="shadow-demo" id="shadowDemo">柔和分层阴影 · Elevation 01</div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ 视图 6：导出规范 ============ -->
+  <section class="view" id="view-export">
+    <div class="page-head">
+      <div><div class="page-eyebrow">05 / EXPORT</div><div class="page-title">导出设计系统规范</div><div class="page-desc">把当前品牌主题与调节后的令牌一键导出为 CSS 变量或 JSON Design Tokens。</div></div>
+      <div class="row"><button class="btn-green" data-fmt="css">CSS 变量</button><button class="btn-soft" data-fmt="json">JSON Tokens</button><button class="btn-green" id="copyCode">复制代码</button></div>
+    </div>
+    <div class="panel"><div class="panel-hd"><h3 id="codeTitle">CSS Custom Properties</h3><span class="chip-note" id="codeHint">可直接粘贴到你的项目</span></div><div class="panel-bd"><pre class="code-box" id="codeOut"></pre></div></div>
+  </section>
+
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   TANGRAM · 交互逻辑（真实可用，非占位）
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const toastEl = $('#toast');
+let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+}
+function copy(text, label = '已复制到剪贴板') {
+  navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast(label);
+  });
+}
+
+/* ---------- 组件库：规范集切换 ---------- */
+$$('#specSwitch button').forEach(b => b.addEventListener('click', () => {
+  $$('#specSwitch button').forEach(x => x.classList.toggle('on', x === b));
+  const isGov = b.dataset.spec === 'gov';
+  $('#govScope').classList.toggle('on', isGov);
+  $('.showcase-grid.agent-only').classList.toggle('on', !isGov);
+}));
+
+/* ---------- 1920×1080 画布等比缩放，始终是完整一屏 ---------- */
+function fitScreen() {
+  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  document.querySelector('.workspace').style.setProperty('--fit', scale);
+}
+window.addEventListener('resize', fitScreen);
+fitScreen();
+
+/* ---------- 顶部导航切换 ---------- */
+function go(view) {
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+  if (view === 'export') renderCode();
+  if (view === 'type') renderTypePreview();
+}
+$$('.tab').forEach(t => t.addEventListener('click', () => go(t.dataset.view)));
+$$('[data-goto]').forEach(el => el.addEventListener('click', () => go(el.dataset.goto)));
+$('#topSetting').addEventListener('click', () => go('type'));
+$('#periodBtn').addEventListener('click', () => toast('当前展示：本季度设计系统状态'));
+
+/* ---------- 品牌主题预设（真实改写 CSS 变量，全站联动） ---------- */
+const themes = {
+  '翠绿·黄绿（默认）': { deep:'#009e4f', mid:'#43c95a', lime:'#c8ef48', btn:'#58d24b', btn2:'#43c463', soft:'rgba(67,201,90,.12)' },
+  '青绿·薄荷':       { deep:'#0a7d80', mid:'#16b3a8', lime:'#7fe3c4', btn:'#14b8a6', btn2:'#0fa6a0', soft:'rgba(20,184,166,.12)' },
+  '紫粉·鸢尾':       { deep:'#6c4fd6', mid:'#a86be8', lime:'#f0a6dc', btn:'#9b6be8', btn2:'#c856c9', soft:'rgba(155,107,232,.12)' },
+  '橙粉·品红':       { deep:'#f08a4b', mid:'#ff69a8', lime:'#ffc07a', btn:'#ff7a8a', btn2:'#e250b4', soft:'rgba(255,105,168,.12)' }
+};
+let currentTheme = '翠绿·黄绿（默认）';
+function applyTheme(name) {
+  const t = themes[name]; if (!t) return;
+  currentTheme = name;
+  const r = document.documentElement.style;
+  r.setProperty('--brand-deep', t.deep);
+  r.setProperty('--brand-mid', t.mid);
+  r.setProperty('--brand-lime', t.lime);
+  r.setProperty('--brand-btn', t.btn);
+  r.setProperty('--brand-btn-2', t.btn2);
+  r.setProperty('--brand-soft', t.soft);
+  $$('#themePresets .preset').forEach(p => p.classList.toggle('active', p.dataset.name === name));
+  renderPalette(); renderCode();
+}
+$('#themePresets').innerHTML = Object.keys(themes).map(name => {
+  const t = themes[name];
+  return `<button class="preset${name === currentTheme ? ' active' : ''}" data-name="${name}"><span class="dots"><i style="background:${t.deep}"></i><i style="background:${t.mid}"></i><i style="background:${t.lime}"></i></span>${name}</button>`;
+}).join('');
+$$('#themePresets .preset').forEach(p => p.addEventListener('click', () => { applyTheme(p.dataset.name); toast('已切换主题：' + p.dataset.name); }));
+
+/* ---------- 色彩 Token 色阶生成（HSL 明度阶梯） ---------- */
+function hexToHsl(hex) {
+  let r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b); let h=0, s=0, l=(max+min)/2;
+  if (max !== min) { const d = max-min; s = l > .5 ? d/(2-max-min) : d/(max+min);
+    switch(max){ case r: h=((g-b)/d+(g<b?6:0)); break; case g: h=(b-r)/d+2; break; default: h=(r-g)/d+4; } h*=60; }
+  return [h, s*100, l*100];
+}
+function hslToHex(h,s,l) {
+  s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const to=x=>Math.round(x*255).toString(16).padStart(2,'0');
+  return '#'+to(f(0))+to(f(8))+to(f(4));
+}
+function scale(baseHex) {
+  const [h,s] = hexToHsl(baseHex);
+  const lights = [96,90,80,69,58,48,40,32,24,16];
+  const sAdj = lights.map((L,i) => hslToHex(h, Math.max(18, Math.min(96, s * (i<3?.62:1))), L));
+  return sAdj;
+}
+const colorGroups = () => {
+  const t = themes[currentTheme];
+  return [
+    ['品牌主色 · Brand', t.deep],
+    ['辅助绿 · Accent', t.mid],
+    ['青绿 · Teal', '#0fa6a0'],
+    ['淡紫 · Lavender', '#8b6de0'],
+    ['橙粉 · Sunset', '#ff69a8'],
+    ['强调蓝 · Blue', '#2f80ed'],
+    ['中性墨 · Neutral', '#334155']
+  ];
+};
+function renderPalette() {
+  const steps = [50,100,200,300,400,500,600,700,800,900];
+  $('#paletteRoot').innerHTML = colorGroups().map(([name, base]) => {
+    const arr = scale(base);
+    return `<div class="palette-block"><div class="palette-label">${name}<span>BASE ${base.toUpperCase()}</span></div>
+      <div class="swatches">${arr.map((hex,i) => {
+        const dark = contrast('#1b2738', hex) >= contrast('#ffffff', hex);
+        return `<div class="sw" data-hex="${hex}" title="点击复制 ${hex}" style="background:${hex};color:${dark?'#1b2738':'#fff'}"><b>${steps[i]}</b><span>${hex.toUpperCase()}</span></div>`;
+      }).join('')}</div></div>`;
+  }).join('');
+  $$('#paletteRoot .sw').forEach(el => el.addEventListener('click', () => copy(el.dataset.hex, '已复制 ' + el.dataset.hex)));
+}
+renderPalette();
+
+/* ---------- 组件库状态切换 ---------- */
+const stateConfig = {
+  acard: {
+    idle: ['s-idle','空闲'], run: ['s-run','运行中'], ok: ['s-ok','已完成'], err: ['s-err','异常']
+  },
+  toolcall: {
+    idle: ['s-idle','待执行'], run: ['s-run','执行中'], ok: ['s-ok','成功'], err: ['s-err','失败']
+  }
+};
+$$('.state-switch').forEach(sw => {
+  sw.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+    sw.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const key = sw.dataset.target, s = btn.dataset.s;
+    if (stateConfig[key]) {
+      const [cls, txt] = stateConfig[key][s];
+      const badge = $('#demo-' + key + ' .a-status');
+      badge.className = 'a-status status-dot ' + cls;
+      badge.innerHTML = '<i></i>' + txt;
+    }
+    if (key === 'btn') {
+      const el = $('#demo-btn');
+      el.className = 'btn-demo primary';
+      if (s === 'hover') el.classList.add('is-hover');
+      if (s === 'focus') el.classList.add('is-focus');
+      if (s === 'loading') el.classList.add('is-loading');
+      if (s === 'disabled') el.classList.add('is-disabled');
+      if (s === 'error') el.classList.add('is-error');
+    }
+  }));
+});
+const composer = $('#demoComposer');
+composer.querySelector('input').addEventListener('focus', () => composer.classList.add('focus'));
+composer.querySelector('input').addEventListener('blur', () => composer.classList.remove('focus'));
+composer.querySelector('.send').addEventListener('click', () => { toast('组件示例：已触发发送状态'); });
+
+/* ---------- 对比度检测 ---------- */
+function luminance(hex) {
+  const c = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16)/255).map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4));
+  return .2126*c[0] + .7152*c[1] + .0722*c[2];
+}
+function contrast(fg, bg) {
+  const a = luminance(fg), b = luminance(bg);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+function updateContrast() {
+  const fg = $('#fgHex').value.trim(), bg = $('#bgHex').value.trim();
+  if (!/^#[0-9a-f]{6}$/i.test(fg) || !/^#[0-9a-f]{6}$/i.test(bg)) return;
+  $('#fgColor').value = fg; $('#bgColor').value = bg;
+  const ratio = contrast(fg,bg);
+  $('#ratioVal').textContent = ratio.toFixed(2) + ' : 1';
+  const pv = $('#contrastPreview');
+  pv.style.background = bg; pv.style.color = fg;
+  const aa = ratio >= 4.5, aaa = ratio >= 7, aaL = ratio >= 3;
+  $('#wcagRow').innerHTML = [
+    [aa,'正文 AA ≥ 4.5'], [aaa,'正文 AAA ≥ 7'], [aaL,'大字 AA ≥ 3'], [aaL,'UI 控件 ≥ 3']
+  ].map(([pass,label]) => `<span class="wcag-pill ${pass?'wcag-pass':'wcag-fail'}">${pass?'✓':'✕'} ${label}</span>`).join('');
+}
+$('#fgColor').addEventListener('input', e => { $('#fgHex').value = e.target.value.toUpperCase(); updateContrast(); });
+$('#bgColor').addEventListener('input', e => { $('#bgHex').value = e.target.value.toUpperCase(); updateContrast(); });
+$('#fgHex').addEventListener('input', updateContrast);
+$('#bgHex').addEventListener('input', updateContrast);
+$('#swapColors').addEventListener('click', () => {
+  const f = $('#fgHex').value, b = $('#bgHex').value;
+  $('#fgHex').value = b; $('#bgHex').value = f; updateContrast();
+});
+const cpresets = [['#1B2738','#FFFFFF'],['#009E4F','#FFFFFF'],['#FFFFFF','#009E4F'],['#3A2C63','#EFE4FF'],['#FFFFFF','#C83ED8']];
+$('#contrastPresets').innerHTML = cpresets.map(([f,b]) => `<button class="preset" data-f="${f}" data-b="${b}"><span class="dots"><i style="background:${f}"></i><i style="background:${b}"></i></span>${f} / ${b}</button>`).join('');
+$$('#contrastPresets .preset').forEach(p => p.addEventListener('click', () => {
+  $('#fgHex').value = p.dataset.f; $('#bgHex').value = p.dataset.b; updateContrast();
+}));
+updateContrast();
+
+/* ---------- 排版 / 间距 / 圆角 / 阴影调节 ---------- */
+function renderTypePreview() {
+  const base = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--type-base'));
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--type-scale'));
+  const sizes = [['Display', sc*sc*sc*sc], ['H1', sc*sc*sc], ['H2', sc*sc], ['H3', sc], ['Body', 1], ['Caption', .82]];
+  $('#typeScalePreview').innerHTML = sizes.map(([name, m]) => {
+    const px = (base*m).toFixed(1);
+    return `<div class="type-sample"><span style="font-size:${px}px;font-weight:${m>1?800:500};letter-spacing:-.02em">TANGRAM Agent ${name}</span><span class="ts-tag">${name} · ${px}px</span></div>`;
+  }).join('');
+  $('#spacePreview').innerHTML = [4,8,12,16,24,32,48,64].map(n => `<div class="space-bar"><span class="sb-name">space-${n/4}</span><span class="sb-block" style="width:${n*1.6}px"></span><span class="sb-num">${n}px</span></div>`).join('');
+  const st = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sh-strength'));
+  $('#shadowDemo').style.boxShadow = `0 ${2*st}px ${8*st}px rgba(72,124,184,${.1*st}), 0 ${22*st}px ${60*st}px rgba(72,124,184,${.16*st})`;
+}
+$('#baseRange').addEventListener('input', e => {
+  const v = e.target.value; document.documentElement.style.setProperty('--type-base', v+'px');
+  $('#baseVal').textContent = v+'px'; renderTypePreview(); renderCode();
+});
+$('#scaleRange').addEventListener('input', e => {
+  const v = e.target.value; document.documentElement.style.setProperty('--type-scale', v);
+  $('#scaleVal').textContent = v; renderTypePreview(); renderCode();
+});
+$('#radiusRange').addEventListener('input', e => {
+  const v = e.target.value; document.documentElement.style.setProperty('--r-card', v+'px');
+  $('#radiusVal').textContent = v+'px'; renderCode();
+});
+$('#shadowRange').addEventListener('input', e => {
+  const v = e.target.value; document.documentElement.style.setProperty('--sh-strength', v);
+  $('#shadowVal').textContent = parseFloat(v).toFixed(1)+'×'; renderTypePreview(); renderCode();
+});
+$('#resetTokens').addEventListener('click', () => {
+  const r = document.documentElement.style;
+  r.setProperty('--type-base','14px'); r.setProperty('--type-scale','1.25');
+  r.setProperty('--r-card','22px'); r.setProperty('--sh-strength','1');
+  $('#baseRange').value=14; $('#baseVal').textContent='14px';
+  $('#scaleRange').value=1.25; $('#scaleVal').textContent='1.25';
+  $('#radiusRange').value=22; $('#radiusVal').textContent='22px';
+  $('#shadowRange').value=1; $('#shadowVal').textContent='1.0×';
+  renderTypePreview(); renderCode(); toast('已恢复默认令牌');
+});
+
+/* ---------- 左侧 Agent 对话 ---------- */
+const chat = $('#agentChat');
+function askAgent(text) {
+  const u = document.createElement('div'); u.className = 'bubble-user'; u.textContent = text;
+  const a = document.createElement('div'); a.className = 'bubble-agent';
+  const t = text.toLowerCase();
+  let reply, target;
+  if (t.includes('色') || t.includes('color') || t.includes('主题')) {
+    reply = '品牌主色基于 <b>' + currentTheme + '</b>，含 7 组 50–900 色阶。已为你打开色彩 Tokens。'; target = 'tokens';
+  } else if (t.includes('对比') || t.includes('wcag') || t.includes('无障碍')) {
+    reply = '正文对比度要求 <b>≥ 4.5:1</b>，大字 ≥ 3:1。已打开 WCAG 实时检测器。'; target = 'contrast';
+  } else if (t.includes('组件') || t.includes('agent') || t.includes('按钮')) {
+    reply = 'Agent 组件库含身份卡、Tool Call、Thinking Trace、消息气泡等 <b>18 个组件</b>，支持六态切换。'; target = 'components';
+  } else if (t.includes('字') || t.includes('间距') || t.includes('圆角') || t.includes('阴影')) {
+    reply = '基础字阶比例 1.25、4px 基线栅格、圆角 22px，可在排版页实时调节。'; target = 'type';
+  } else if (t.includes('导出') || t.includes('css') || t.includes('规范')) {
+    reply = '已生成可粘贴的 CSS 变量与 JSON Design Tokens，前往导出页复制。'; target = 'export';
+  } else {
+    reply = '收到。我可以帮你查看 <b>色板 / 对比度 / Agent 组件 / 排版 / 导出规范</b>，试试下方的快捷提问。'; target = null;
+  }
+  a.innerHTML = reply + (target ? ` <span class="mini-link" data-goto="${target}">立即查看 →</span>` : '');
+  chat.appendChild(u); chat.appendChild(a);
+  a.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => go(el.dataset.goto)));
+  chat.parentElement.scrollTop = chat.parentElement.scrollHeight;
+  chat.scrollTop = chat.scrollHeight;
+  const panel = $('.agent-panel'); panel.scrollTop = panel.scrollHeight;
+}
+$$('.quick-chip').forEach(c => c.addEventListener('click', () => {
+  const map = { color:'显示品牌色板与色阶', contrast:'检查文字与背景对比度', components:'列出 Agent 组件库' };
+  askAgent(map[c.dataset.q]);
+}));
+$('#agentForm').addEventListener('submit', e => {
+  e.preventDefault(); const inp = $('#agentInput'); const v = inp.value.trim();
+  if (!v) return; askAgent(v); inp.value = '';
+});
+$('#resetChat').addEventListener('click', () => {
+  chat.innerHTML = '<div class="bubble-user">向我展示 Agent 设计系统的色板与组件规范</div><div class="bubble-agent">已载入 <b>TANGRAM DS v2.4</b>：42 个设计令牌、18 个 Agent 组件、4 套渐变语义色。需要我从哪一部分开始？</div>';
+  toast('对话已重置');
+});
+$('#agentPlus').addEventListener('click', () => $('#resetChat').click());
+
+/* ---------- 导出代码 ---------- */
+let codeFmt = 'css';
+function buildCode(fmt) {
+  const cs = getComputedStyle(document.documentElement);
+  const g = k => cs.getPropertyValue(k).trim();
+  if (fmt === 'json') {
+    return JSON.stringify({
+      name: 'TANGRAM Agent Design System', version: '2.4', theme: currentTheme,
+      color: {
+        brand: { deep: g('--brand-deep'), mid: g('--brand-mid'), lime: g('--brand-lime'), button: g('--brand-btn') },
+        teal: ['#5ce1a5','#2fb8c6','#0fa6a0','#0a7d80'],
+        lavender: ['#efe4ff','#ffdff1','#8b6de0'],
+        sunset: ['#ffb56b','#ff69a8','#c83ed8'],
+        neutral: { ink:'#1b2738', ink2:'#7c8ba2', line:'#edf1f7', canvas:'#f6f8fc' }
+      },
+      typography: { fontDisplay: "'Plus Jakarta Sans','Noto Sans SC',sans-serif", fontMono: "'JetBrains Mono',monospace", base: g('--type-base'), scale: g('--type-scale') },
+      radius: { card: g('--r-card'), md: '16px', sm: '11px', pill: '999px' },
+      spacing: [4,8,12,16,24,32,48,64],
+      elevation: { soft: '0 10px 30px rgba(72,124,184,.09)', float: '0 22px 60px rgba(72,124,184,.16)' }
+    }, null, 2);
+  }
+  return `/* TANGRAM · Agent Design System v2.4 · ${currentTheme} */\n:root {\n` +
+    `  /* Brand */\n  --brand-deep: ${g('--brand-deep')};\n  --brand-mid: ${g('--brand-mid')};\n  --brand-lime: ${g('--brand-lime')};\n  --brand-btn: ${g('--brand-btn')};\n` +
+    `  /* Surface & Ink */\n  --canvas: ${g('--canvas')};\n  --card: ${g('--card')};\n  --ink: ${g('--ink')};\n  --ink-2: ${g('--ink-2')};\n  --line: ${g('--line')};\n` +
+    `  /* Gradients */\n  --grad-agent: linear-gradient(152deg, var(--brand-deep), var(--brand-mid) 48%, var(--brand-lime));\n` +
+    `  --grad-lavender: linear-gradient(135deg, #efe4ff, #ffdff1);\n` +
+    `  --grad-sunset: linear-gradient(168deg, #ffb56b, #ff69a8 52%, #c83ed8);\n` +
+    `  --grad-teal: linear-gradient(135deg, #0fa6a0, #0a7d80);\n` +
+    `  /* Type */\n  --type-base: ${g('--type-base')};\n  --type-scale: ${g('--type-scale')};\n` +
+    `  --font-display: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;\n` +
+    `  --font-mono: "JetBrains Mono", monospace;\n` +
+    `  /* Radius & Elevation */\n  --r-card: ${g('--r-card')};\n  --r-md: 16px;\n  --r-sm: 11px;\n` +
+    `  --sh-soft: ${g('--sh-soft')};\n  --sh-float: ${g('--sh-float')};\n}`;
+}
+function renderCode() {
+  $('#codeTitle').textContent = codeFmt === 'css' ? 'CSS Custom Properties' : 'JSON Design Tokens';
+  $('#codeOut').textContent = buildCode(codeFmt);
+}
+$$('[data-fmt]').forEach(b => b.addEventListener('click', () => {
+  codeFmt = b.dataset.fmt; renderCode();
+  $$('[data-fmt]').forEach(x => {
+    x.classList.toggle('btn-green', x === b);
+    x.classList.toggle('btn-soft', x !== b);
+  });
+}));
+$('#copyCode').addEventListener('click', () => copy($('#codeOut').textContent, '设计规范代码已复制'));
+renderCode();
+renderTypePreview();
+</script>
+</body>
+</html>
