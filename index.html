@@ -633,7 +633,87 @@ button { cursor: pointer; border: 0; background: none; }
 .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; padding: 10px 20px; border-radius: var(--r-pill); box-shadow: 0 12px 30px rgba(0,0,0,.24); opacity: 0; pointer-events: none; transition: all 260ms var(--ease); z-index: 99; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* 固定 1920×1080 画布，靠整体等比缩放适配窗口，不使用断点重排 */
+/* 桌面端：固定 1920×1080 画布，靠整体等比缩放适配窗口 */
+
+/* ============================================================
+   手机端自适应（≤760px）：切回原生流式单列布局，纵向滚动，
+   横向可滑胶囊导航，触控目标 ≥44px。桌面一屏规则不受影响。
+   ============================================================ */
+@media (max-width: 760px) {
+  html, body { height: auto; min-height: 100%; }
+  body { display: block; overflow: auto; overflow-x: hidden; background-attachment: scroll; }
+
+  .workspace {
+    width: 100%; height: auto; flex: none;
+    transform: none !important; margin: 0; padding: 8px;
+    border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none;
+  }
+  .window { height: auto; overflow: visible; border-radius: 16px; }
+
+  /* 顶栏：品牌 + 搜索/头像隐藏，导航胶囊横向可滑 */
+  .topbar { height: auto; flex: none; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .brand { font-size: 15px; }
+  .brand > span:last-child { display: none; }
+  .top-spacer { display: none; }
+  .search-mini, .avatars { display: none; }
+  .tabs {
+    order: 3; width: 100%; flex-wrap: nowrap;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 10px 15px; min-height: 40px; font-size: 12.5px; }
+
+  /* 视图：自然高度、纵向滚动 */
+  .view, .view.active { flex: none; min-height: 0; overflow: visible; padding: 14px; }
+  .page-head { align-items: flex-start; }
+  .page-title { font-size: 23px; }
+  .page-desc { font-size: 12px; }
+  .stack { gap: 12px; }
+  .row { gap: 8px; }
+
+  /* 所有多列网格改单列，解除 flex 撑高 */
+  .overview-grid, .assets-grid, .duo-grid, .tri-grid, .feed-grid,
+  .stat-duo, .comp-strip, .showcase-grid, .gov-grid, .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .gov-grid { grid-template-rows: none; }
+  .gov-card.wide, .gov-card { grid-column: auto; }
+  .overview-grid, .assets-grid, .dash > .duo-grid, .dash > .feed-grid,
+  .gov-scope, .gov-grid, .showcase-grid, .stat-stack, .feed-list { flex: none; height: auto; min-height: 0; }
+  .dash { gap: 12px; }
+  .dash > .duo-grid > * { justify-content: flex-start; }
+
+  /* Agent 面板：自然高度，对话区不挤压 */
+  .agent-panel { padding: 20px 18px; min-height: 0; }
+  .agent-hello { font-size: 22px; margin-top: 18px; }
+  .agent-chat { flex: none; margin-top: 14px; }
+  .cap-card, .glass-wrap { margin-top: 12px; }
+  .cap-grid { grid-template-columns: 1fr 1fr; }
+  .quick-chip { padding: 11px 15px; min-height: 40px; }
+  .agent-input { padding: 6px; }
+  .agent-input input { min-height: 34px; }
+
+  /* 触控目标放大 */
+  .btn-green, .btn-soft, .select-pill, .spec-switch button,
+  .state-switch button, .preset, .g-btn { min-height: 40px; }
+  .spec-switch { width: 100%; }
+  .spec-switch button { flex: 1; }
+  .icon-circle { width: 40px; height: 40px; }
+
+  /* 色板与小组件 */
+  .swatches { grid-template-columns: repeat(5, 1fr); }
+  .sw { height: 52px; }
+  .code-box { max-height: 60vh; font-size: 10.5px; }
+  .gov-cb { justify-content: flex-start; }
+  .g-steps { overflow-x: auto; padding-bottom: 4px; }
+  .g-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .slider-row input[type="range"] { min-height: 36px; }
+}
+
+@media (max-width: 420px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .cap-grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -1070,10 +1150,15 @@ $$('#specSwitch button').forEach(b => b.addEventListener('click', () => {
   $('.showcase-grid.agent-only').classList.toggle('on', !isGov);
 }));
 
-/* ---------- 1920×1080 画布等比缩放，始终是完整一屏 ---------- */
+/* ---------- 桌面端 1920×1080 等比缩放；手机端交还原生流式布局 ---------- */
 function fitScreen() {
-  const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-  document.querySelector('.workspace').style.setProperty('--fit', scale);
+  const ws = document.querySelector('.workspace');
+  if (window.innerWidth <= 760) {
+    ws.style.removeProperty('--fit');
+  } else {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    ws.style.setProperty('--fit', scale);
+  }
 }
 window.addEventListener('resize', fitScreen);
 fitScreen();
@@ -1084,6 +1169,7 @@ function go(view) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   if (view === 'export') renderCode();
   if (view === 'type') renderTypePreview();
+  if (window.innerWidth <= 760) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 $$('.tab').forEach(t => t.addEventListener('click', () => go(t.dataset.view)));
 $$('[data-goto]').forEach(el => el.addEventListener('click', () => go(el.dataset.goto)));
